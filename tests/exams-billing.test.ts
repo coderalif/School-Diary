@@ -16,7 +16,10 @@ import {
   createInvoiceSchema,
   recordManualPaymentSchema,
 } from "../src/modules/billing/schema.ts";
-import { verifyGatewayWebhookSignature } from "../src/modules/billing/webhook.ts";
+import {
+  isWebhookTimestampFresh,
+  verifyGatewayWebhookSignature,
+} from "../src/modules/billing/webhook.ts";
 
 const makeSession = (role: VerifiedSession["role"]): VerifiedSession => ({
   sessionId: "sess-p6",
@@ -95,6 +98,18 @@ describe("Phase 6 — Integer Paisa Billing & Webhook Signature", () => {
     assert.equal(verifyGatewayWebhookSignature(body, validSig, secret), true);
     assert.equal(verifyGatewayWebhookSignature(body, "invalid-sig", secret), false);
     assert.equal(verifyGatewayWebhookSignature(body, null, secret), false);
+
+    const nowMs = 1_700_000_000_000;
+    assert.equal(isWebhookTimestampFresh(String(Math.floor(nowMs / 1000)), nowMs), true);
+    assert.equal(
+      isWebhookTimestampFresh(new Date(nowMs - 60_000).toISOString(), nowMs),
+      true
+    );
+    assert.equal(
+      isWebhookTimestampFresh(new Date(nowMs - 10 * 60_000).toISOString(), nowMs),
+      false
+    );
+    assert.equal(isWebhookTimestampFresh(null, nowMs), false);
   });
 });
 

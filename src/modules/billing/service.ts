@@ -13,7 +13,10 @@ import {
   gatewayWebhookSchema,
   recordManualPaymentSchema,
 } from "@/modules/billing/schema";
-import { verifyGatewayWebhookSignature } from "@/modules/billing/webhook";
+import {
+  isWebhookTimestampFresh,
+  verifyGatewayWebhookSignature,
+} from "@/modules/billing/webhook";
 import { StudentProfileModel } from "@/modules/people/models";
 
 export const billingService = {
@@ -204,7 +207,19 @@ export const billingService = {
    * Idempotent BD payment gateway webhook handler (bKash/Nagad/SSLCommerz).
    * Verifies HMAC signature before touching DB and deduplicates by (schoolId, gatewayTxnId).
    */
-  async processGatewayWebhook(rawBody: string, signatureHeader: string | null) {
+  async processGatewayWebhook(
+    rawBody: string,
+    signatureHeader: string | null,
+    timestampHeader: string | null = null
+  ) {
+    if (!isWebhookTimestampFresh(timestampHeader)) {
+      throw new AuthError(
+        "Stale or missing payment webhook timestamp.",
+        401,
+        "INVALID_WEBHOOK_TIMESTAMP"
+      );
+    }
+
     if (!verifyGatewayWebhookSignature(rawBody, signatureHeader)) {
       throw new AuthError("Invalid payment webhook signature.", 401, "INVALID_SIGNATURE");
     }
