@@ -1,63 +1,90 @@
-# School Diary — Bangladesh School Management SaaS
+# School Diary — Bangladesh School Management & Digital Diary SaaS
 
-Clean, multi-tenant School Management & Digital Diary platform built with Next.js App Router, TypeScript, Tailwind CSS, Zod, and MongoDB Atlas (Mongoose).
+Clean, multi-tenant **School Management & Digital Student Diary** platform built for Bangladeshi schools with Next.js App Router, TypeScript, Tailwind CSS, Zod, and MongoDB Atlas (Mongoose), extended with bounded **EJP-14 AI Agents** and **Proxy Bot Shield** hardening.
 
-## 1. Folder Map
+---
+
+## 1. Architecture & Folder Map
 
 ```text
-src/
-├── app/
-│   ├── (auth)/login/         # Login page
-│   ├── (dashboard)/          # Role-protected portals (admin, teacher, accountant, parent, student, super-admin)
-│   └── api/v1/               # Thin REST Route Handlers (auth, academics, people, attendance, diary, exams, billing, notices, dashboard)
-├── components/
-│   ├── ui/                   # Reusable UI primitives (Button, Card, DataTable, Dialog, Toast, States)
-│   └── layout/               # DashboardShell, PageHeader, RoleShellGuard, ThemeToggle
-├── features/                 # Modular client workspaces per domain
-├── lib/
-│   ├── config/bd.ts          # Single source of truth: Asia/Dhaka, DD/MM/YYYY, BDT integer paisa, +880
-│   ├── db/mongoose.ts        # Cached MongoDB connection + withTransaction()
-│   └── http.ts               # Safe API error mapper (400/401/403/409/429/500)
-└── modules/                  # Domain logic (identity, academics, people, attendance, diary, exams, billing, notices, dashboard)
+school-diary/
+├── docs/                           # SRS, Architecture, DB Schema, RBAC, API & Deployment docs
+├── public/robots.txt               # Disallows crawler access to /api/ and role portals
+├── scripts/seed.ts                 # Seeds 2 isolated schools with overlapping IDs/roll numbers
+├── tests/                          # 17 suites / 42 automated tests (node --test)
+└── src/
+    ├── proxy.ts                    # Next.js 16 Proxy: scanner/bot block, 1MB cap, IP rate limit, auth gate
+    ├── app/
+    │   ├── (auth)/login/           # Login UI
+    │   ├── (dashboard)/            # Role-protected portals (super-admin, admin, teacher, accountant, parent, student)
+    │   └── api/
+    │       ├── health/             # CDN-cached health check
+    │       └── v1/                 # Thin REST handlers (auth, academics, people, attendance, diary, exams, billing, notices, dashboard, agents, uploads)
+    ├── components/
+    │   ├── ui/                     # Accessible primitives (44px mobile touch targets, DataTable, Dialog, Toast, States)
+    │   └── layout/                 # DashboardShell, PageHeader, RoleShellGuard, ThemeProvider
+    ├── features/                   # Role & domain client workspaces (including EJP-14 AI panels)
+    ├── lib/
+    │   ├── config/bd.ts            # Single source of truth: Asia/Dhaka, DD/MM/YYYY, BDT integer paisa, +880
+    │   ├── db/mongoose.ts          # Cached MongoDB connection + withTransaction()
+    │   ├── security/bot-shield.ts  # Scanner path/UA detection & per-IP rate limiter
+    │   └── http.ts                 # Safe API error mapper (400/401/403/409/429/500)
+    └── modules/                    # Modular monolith domains (identity, academics, people, attendance, diary, exams, billing, notices, dashboard, ai)
 ```
 
-## 2. Active v1 Roles
+---
 
-| Role | Scope & Access | Portal Route |
-| :--- | :--- | :--- |
-| `SUPER_ADMIN` | Platform-level school oversight | `/super-admin` |
-| `SCHOOL_ADMIN` | Full school setup, people, attendance, diary, exams, publish lock, fees, notices | `/admin` |
-| `TEACHER` | Assigned classes: attendance, digital diary, marks entry (pre-publish), routine, notices | `/teacher` |
-| `ACCOUNTANT` | Fee structures, invoices, manual Cash/Bank-slip approval, BDT ledger (no exam marks) | `/accountant` |
-| `PARENT` | Strictly linked children: attendance, diary, published results, fees, notices | `/parent` |
-| `STUDENT` | Own profile, attendance, class diary, published results, routine, notices | `/student` |
+## 2. Active Roles & Demo Login Credentials
 
-## 2.5. Bounded AI Agents (EJP-14)
+Run `node --experimental-strip-types scripts/seed.ts` to populate **2 isolated schools** (both using password **`DemoPass#2026`**):
+
+| Role | Email | School / Scope | Portal Route |
+| :--- | :--- | :--- | :--- |
+| `SUPER_ADMIN` | `superadmin@schooldiary.edu.bd` | Platform-wide oversight | `/super-admin` |
+| `SCHOOL_ADMIN` | `admin@dhakaideal.edu.bd` | Dhaka Ideal Model School (`DIMS-01`) | `/admin` |
+| `TEACHER` | `teacher@dhakaideal.edu.bd` | Dhaka Ideal Model School (Assigned Class 6-A) | `/teacher` |
+| `ACCOUNTANT` | `accountant@dhakaideal.edu.bd` | Dhaka Ideal Model School (BDT Ledger & Approvals) | `/accountant` |
+| `PARENT` | `parent@dhakaideal.edu.bd` | Dhaka Ideal Model School (Linked Child `STU-001` only) | `/parent` |
+| `STUDENT` | `student@dhakaideal.edu.bd` | Dhaka Ideal Model School (`STU-001`, Roll 1) | `/student` |
+| `SCHOOL_ADMIN` | `admin@ctgport.edu.bd` | Chattogram Port Academy (`CPA-02` — Tenant 2) | `/admin` |
+| `STUDENT` | `student@ctgport.edu.bd` | Chattogram Port Academy (`STU-001`, Roll 1 — Isolated) | `/student` |
+
+---
+
+## 3. Bounded AI Agents (EJP-14)
 
 - **Core 1 — Teacher Diary & Classroom Brief (`/api/v1/agents/classroom-brief`):** Available on `/teacher`. Reads aggregate attendance counts, diary topics, and missing subject entries for an assigned class/section (zero student PII sent to external providers) and generates a reviewable brief with `E1..En` evidence links.
 - **Core 2 — Study Planner & Parent Progress (`/api/v1/agents/study-planner`):** Available on `/student` and `/parent`. Enforces strict student/guardian ownership, sorts assignments by deadline, and summarizes attendance and published exam progress.
-- **Safety & Fallback:** Uses allowlisted providers (`openrouter/free`, `groq`, `nvidia`, `gemini`, `ollama`), 8s timeout, 450 max tokens, MongoDB daily quotas (`AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT`), and deterministic labeled fallback when `AI_AGENTS_ENABLED=false` or a provider fails.
+- **Safety & Fallback:** Allowlisted providers (`openrouter/free`, `groq`, `nvidia`, `gemini`, `ollama`), `8s` timeout, `450` max tokens, persistent MongoDB daily quotas (`AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT`), and labeled deterministic fallback when `AI_AGENTS_ENABLED=false` or a provider fails.
 
-## 3. Required `.env.local` Keys
+---
 
-| Key | Purpose |
-| :--- | :--- |
-| `MONGODB_URI` | MongoDB Atlas replica-set connection string |
-| `SESSION_SECRET` | Random 32+ char secret for HMAC-signed `HttpOnly` session cookies |
-| `PAYMENT_WEBHOOK_SECRET` | HMAC-SHA256 secret for bKash/Nagad/SSLCommerz webhook verification |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Signed logo & attachment uploads |
+## 4. Required Environment Variables (`.env.local`)
 
-## 4. Local Run & Verification
+| Key | Required | Purpose |
+| :--- | :---: | :--- |
+| `MONGODB_URI` | Yes | MongoDB Atlas replica-set URI |
+| `SESSION_SECRET` | Yes | Random 32+ char secret for HMAC-signed `HttpOnly` session cookies |
+| `PAYMENT_WEBHOOK_SECRET` | For Webhooks | HMAC-SHA256 secret for payment gateway verification & replay checks |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | For Uploads | Signed school logo & attachment uploads |
+| `AI_AGENTS_ENABLED`, `AI_PROVIDER`, `OPENROUTER_API_KEY` | For Live AI | Enable live EJP-14 agents (`false` runs deterministic fallback) |
+| `AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT` | Optional | Daily MongoDB AI quota limits (defaults `5` / `30`) |
+| `SMS_GATEWAY_API_KEY` | Optional | External SMS adapter key (in-app notices work without it) |
+| `NEXT_PUBLIC_APP_URL` | No | Public deployment URL (defaults `http://localhost:3000`) |
+
+---
+
+## 5. Local Run & Verification
 
 ```bash
 npm install
-node --experimental-strip-types scripts/seed.ts   # Seeds 2 isolated schools (DemoPass#2026)
+node --experimental-strip-types scripts/seed.ts
 npm run dev
 ```
 
 ```bash
-node --test tests/*.test.ts
-npm run lint
-npx tsc --noEmit
-npm run build
+npm test          # node --test tests/*.test.ts (42 tests across 17 suites)
+npm run lint      # ESLint
+npm run typecheck # tsc --noEmit
+npm run build     # Next.js 16 production build
 ```

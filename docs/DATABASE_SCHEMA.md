@@ -1,60 +1,63 @@
-# Database Schema & Relationships — School Diary
+# Database Schema & Compound Indexes — School Diary (v1)
 
-**Database:** MongoDB Atlas with Mongoose ODM  
-**Design Rules:**
-- Every school-owned collection includes `schoolId: ObjectId` (indexed) for multi-school isolation.
-- No unbounded embedded arrays (e.g., submissions, marks, payments live in their own collections).
-- Historical academic records are preserved via `academicYearId` and `enrollments`.
-- Multi-document operations (e.g., Student Admission + Enrollment + Guardian linking, Invoice + Payment) use MongoDB `ClientSession` transactions.
+**Database:** MongoDB Atlas (Mongoose ODM)  
+**Core Invariants:**
+- Every school-owned document includes a required, indexed `schoolId` (`ObjectId`).
+- All monetary values are stored in **integer paisa** (`amountPaisa`, `waiverPaisa`, `finePaisa`, `totalPaisa`, `paidPaisa`).
+- Multi-document mutations use `withTransaction()` (`ClientSession`).
 
 ---
 
-## 1. Core Collections
+## 1. Identity, Sessions & Security (`src/modules/identity/`, `src/modules/ai/`)
 
-### 1.1 Identity & School Setup
-- **`schools`**: `_id`, `name`, `nameBn`, `code` (unique), `address` (`division`, `district`, `upazila`, `street`, `streetBn`), `phone`, `email`, `logoUrl`, `timezone` (`Asia/Dhaka`), `currency` (`BDT`), `isActive`, `timestamps`.
-- **`users`**: `_id`, `schoolId` (nullable only for `super_admin`), `name`, `nameBn`, `email` (unique), `passwordHash`, `role` (`super_admin | school_admin | principal | teacher | student | parent | accountant | receptionist | librarian | activity_coordinator`), `phone`, `avatarUrl`, `isActive`, `lastLoginAt`, `resetTokenHash`, `resetTokenExpiresAt`, `timestamps`.
-- **`loginHistory`**: `_id`, `userId`, `schoolId`, `ipAddress`, `userAgent`, `status` (`success | failed`), `createdAt`.
-- **`academicYears`**: `_id`, `schoolId`, `name` (e.g. `"2026"`), `startDate`, `endDate`, `isCurrent`, `isArchived`, `timestamps`. (Unique index: `schoolId + name`).
-- **`classes`**: `_id`, `schoolId`, `name` (e.g. `"Class 6"`), `numericOrder`, `isActive`, `timestamps`.
-- **`sections`**: `_id`, `schoolId`, `classId`, `name` (e.g. `"A"`), `classTeacherId` (ref `teachers`), `roomId` (ref `classrooms`), `capacity`, `timestamps`.
-- **`subjects`**: `_id`, `schoolId`, `name`, `nameBn`, `code`, `classId`, `isOptional`, `timestamps`.
-- **`classrooms`**: `_id`, `schoolId`, `roomNumber`, `building`, `capacity`, `timestamps`.
-- **`holidays`**: `_id`, `schoolId`, `academicYearId`, `title`, `type` (`government | school`), `startDate`, `endDate`, `description`, `timestamps`.
+| Collection | Key Fields | Indexes |
+| :--- | :--- | :--- |
+| `users` | `email` (sparse), `phone` (`+880`, sparse), `passwordHash` (`select: false`), `name`, `nameBn`, `isActive` | `email` (`unique, sparse`), `phone` (`unique, sparse`) |
+| `school_memberships` | `userId`, `schoolId` (nullable for `SUPER_ADMIN`), `role`, `status` (`ACTIVE\|SUSPENDED\|INVITED`), `linkedStudentIds` | `{ userId: 1, schoolId: 1 }` (`unique`), `{ schoolId: 1, role: 1, status: 1 }` |
+| `sessions` | `tokenHash` (SHA-256), `userId`, `activeSchoolId`, `expiresAt` | `tokenHash` (`unique`), `expiresAt` (`TTL expireAfterSeconds: 0`), `userId` |
+| `login_attempts` | `key` (`ip::identifier`), `count`, `expiresAt` | `key` (`unique`), `expiresAt` (`TTL expireAfterSeconds: 0`) |
+| `ai_quotas` | `key` (`user:<id>` or `global`), `dateKey`, `count`, `expiresAt` | `{ key: 1, dateKey: 1 }` (`unique`), `expiresAt` (`TTL expireAfterSeconds: 0`) |
+| `ai_audit_logs` | `schoolId`, `actorUserId`, `agentName`, `mode`, `provider`, `model`, `durationMs` | `{ schoolId: 1, createdAt: -1 }` |
 
-### 1.2 People & Enrollment
-- **`students`**: `_id`, `schoolId`, `userId` (ref `users`), `admissionNumber` (unique per school), `studentId` (unique per school), `name`, `nameBn`, `dob`, `gender`, `bloodGroup`, `photoUrl`, `address`, `guardianIds` (`[ObjectId]` ref `guardians`), `status` (`active | promoted | transferred | withdrawn`), `timestamps`.
-- **`guardians`**: `_id`, `schoolId`, `userId` (ref `users`), `name`, `nameBn`, `phone`, `email`, `relation` (`father | mother | guardian`), `occupation`, `address`, `studentIds` (`[ObjectId]` ref `students`), `timestamps`.
-- **`enrollments`**: `_id`, `schoolId`, `studentId`, `academicYearId`, `classId`, `sectionId`, `rollNumber`, `status` (`active | completed | transferred`), `timestamps`. (Unique index: `schoolId + studentId + academicYearId`).
-- **`teachers`**: `_id`, `schoolId`, `userId` (ref `users`), `employeeId` (unique per school), `name`, `nameBn`, `qualification`, `designation`, `assignedSubjectIds`, `assignedClassIds`, `employmentStatus` (`active | on_leave | resigned`), `joiningDate`, `timestamps`.
-- **`staff`**: `_id`, `schoolId`, `userId` (ref `users`), `employeeId`, `department`, `designation`, `employmentStatus`, `joiningDate`, `timestamps`.
+---
 
-### 1.3 Daily Operations: Attendance, Leave, Diary & Study Planner
-- **`attendance`**: `_id`, `schoolId`, `academicYearId`, `classId`, `sectionId`, `studentId` (or `teacherId` for staff attendance), `targetType` (`student | teacher`), `date` (normalized UTC midnight for `Asia/Dhaka` date), `session` (`morning | afternoon | full_day`), `status` (`present | absent | late | leave`), `markedBy` (ref `users`), `remarks`, `timestamps`.
-  - **Unique Index:** `schoolId + targetType + studentId + date + session` (sparse/partial) to strictly prevent duplicate attendance.
-- **`leaveRequests`**: `_id`, `schoolId`, `academicYearId`, `applicantType` (`student | teacher`), `applicantUserId`, `studentId` (optional), `classId` (optional), `startDate`, `endDate`, `reason`, `status` (`pending | approved | rejected`), `reviewedBy` (ref `users`), `reviewNote`, `timestamps`.
-- **`diaryEntries`** (Daily Digital Diary & Homework): `_id`, `schoolId`, `academicYearId`, `classId`, `sectionId`, `subjectId`, `teacherId`, `date`, `title`, `classwork`, `homework`, `lessonNotes`, `dueDate`, `attachments` (`[{ url, publicId, name, mimeType, size }]`), `timestamps`.
-- **`assignments`**: `_id`, `schoolId`, `academicYearId`, `classId`, `sectionId`, `subjectId`, `teacherId`, `title`, `description`, `dueDate`, `maxPoints`, `attachments`, `timestamps`.
-- **`submissions`**: `_id`, `schoolId`, `assignmentId`, `studentId`, `content`, `attachments`, `submittedAt`, `status` (`submitted | late | graded`), `marks`, `feedback`, `gradedBy`, `timestamps`. (Unique index: `schoolId + assignmentId + studentId`).
-- **`studyPlans`** (Student Study Planner): `_id`, `schoolId`, `studentId`, `title`, `subjectId` (optional), `plannedDate`, `durationMinutes`, `priority` (`low | medium | high`), `status` (`todo | in_progress | completed`), `notes`, `timestamps`.
+## 2. School & Academic Setup (`src/modules/academics/`)
 
-### 1.4 Examinations & Grading
-- **`gradingPolicies`**: `_id`, `schoolId`, `name`, `isDefault`, `rules` (`[{ minPercentage, maxPercentage, grade, gradePoint, remarks }]`), `timestamps`.
-- **`exams`**: `_id`, `schoolId`, `academicYearId`, `name`, `examType`, `gradingPolicyId`, `startDate`, `endDate`, `isPublished`, `schedules` (`[{ classId, subjectId, examDate, startTime, endTime, maxMarks, passMarks, roomId }]`), `timestamps`.
-- **`marks`**: `_id`, `schoolId`, `examId`, `academicYearId`, `classId`, `sectionId`, `subjectId`, `studentId`, `obtainedMarks`, `maxMarks`, `passMarks`, `grade`, `gradePoint`, `isAbsent`, `enteredBy`, `timestamps`. (Unique index: `schoolId + examId + subjectId + studentId`).
+| Collection | Key Fields | Compound Indexes |
+| :--- | :--- | :--- |
+| `schools` | `name`, `nameBn`, `code`, `address`, `phone`, `email`, `logoUrl`, `timezone` (`Asia/Dhaka`), `currency` (`BDT`) | `code` (`unique`) |
+| `academic_sessions` | `schoolId`, `name`, `startDate`, `endDate`, `isCurrent` | `{ schoolId: 1, name: 1 }` (`unique`), `{ schoolId: 1, isCurrent: 1 }` |
+| `shifts` | `schoolId`, `name`, `nameBn`, `startTime`, `endTime` | `{ schoolId: 1, name: 1 }` (`unique`) |
+| `academic_classes` | `schoolId`, `name`, `nameBn`, `numericOrder` | `{ schoolId: 1, name: 1 }` (`unique`), `{ schoolId: 1, numericOrder: 1 }` |
+| `academic_sections` | `schoolId`, `sessionId`, `classId`, `shiftId`, `name`, `capacity` | `{ schoolId: 1, sessionId: 1, classId: 1, name: 1 }` (`unique`) |
+| `academic_subjects` | `schoolId`, `classId`, `name`, `nameBn`, `code`, `isOptional` | `{ schoolId: 1, classId: 1, code: 1 }` (`unique`) |
+| `holidays` | `schoolId`, `sessionId`, `title`, `titleBn`, `type`, `startDate`, `endDate` | `{ schoolId: 1, sessionId: 1, startDate: 1 }` |
+| `class_routines` | `schoolId`, `sessionId`, `classId`, `sectionId`, `dayOfWeek`, `periodNo`, `startTime`, `endTime`, `subjectId`, `teacherId`, `roomNo` | `{ schoolId, sessionId, classId, sectionId, dayOfWeek, periodNo }`, `{ schoolId, sessionId, dayOfWeek, teacherId }`, `{ schoolId, sessionId, dayOfWeek, roomNo }` |
 
-### 1.5 Extra-Curricular, Routine, Notices & Library
-- **`activities`** (Extra-Curricular): `_id`, `schoolId`, `academicYearId`, `title`, `category` (`sports | cultural | club | competition | community`), `coordinatorId` (ref `users`), `schedule`, `description`, `maxParticipants`, `status` (`active | completed | cancelled`), `timestamps`.
-- **`activityParticipations`**: `_id`, `schoolId`, `activityId`, `studentId`, `role`, `achievement`, `attendanceCount`, `timestamps`. (Unique index: `schoolId + activityId + studentId`).
-- **`routines`**: `_id`, `schoolId`, `academicYearId`, `classId`, `sectionId`, `dayOfWeek` (`sunday..thursday`), `periodNumber`, `startTime`, `endTime`, `subjectId`, `teacherId`, `roomId`, `isBreak`, `timestamps`.
-  - **Conflict Rules (enforced in service):** No overlapping `teacherId` or `roomId` on the same `dayOfWeek` and time range within the same `academicYearId`.
-- **`notices`**: `_id`, `schoolId`, `title`, `content`, `audience` (`all | teachers | students | parents | class`), `targetClassIds`, `authorId`, `isPinned`, `publishedAt`, `timestamps`.
-- **`notifications`**: `_id`, `schoolId`, `userId`, `title`, `message`, `type`, `referenceId`, `isRead`, `readAt`, `createdAt`.
-- **`books`**: `_id`, `schoolId`, `title`, `author`, `isbn`, `category`, `totalCopies`, `availableCopies`, `shelfLocation`, `timestamps`.
-- **`bookIssues`**: `_id`, `schoolId`, `bookId`, `studentId`, `issuedBy`, `issueDate`, `dueDate`, `returnDate`, `fineAmountBdt`, `status` (`issued | returned | overdue`), `timestamps`.
+---
 
-### 1.6 Finance & Audit
-- **`feeStructures`**: `_id`, `schoolId`, `academicYearId`, `classId`, `name`, `category` (`admission | tuition | exam | transport | other`), `amountBdt`, `frequency` (`one_time | monthly | term`), `isActive`, `timestamps`.
-- **`invoices`**: `_id`, `schoolId`, `academicYearId`, `studentId`, `invoiceNumber` (unique per school), `items` (`[{ title, amountBdt }]`), `discountBdt`, `totalAmountBdt`, `paidAmountBdt`, `dueDate`, `status` (`unpaid | partial | paid | cancelled`), `timestamps`.
-- **`payments`**: `_id`, `schoolId`, `invoiceId`, `studentId`, `receiptNumber` (unique per school), `amountBdt`, `method` (`cash | bank | mfs`), `referenceNumber`, `receivedBy`, `paidAt`, `notes`, `timestamps`.
-- **`auditLogs`**: `_id`, `schoolId`, `actorUserId`, `action`, `resource`, `resourceId`, `metadata`, `ipAddress`, `createdAt`.
+## 3. People & Enrollments (`src/modules/people/`)
+
+| Collection | Key Fields | Compound Indexes |
+| :--- | :--- | :--- |
+| `people_students` | `schoolId`, `userId`, `admissionNumber`, `studentId`, `name`, `nameBn`, `dob`, `gender`, `guardianIds`, `status` | `{ schoolId: 1, admissionNumber: 1 }` (`unique`), `{ schoolId: 1, studentId: 1 }` (`unique`), `{ schoolId: 1, status: 1, name: 1 }` |
+| `enrollments` | `schoolId`, `sessionId`, `studentId`, `classId`, `sectionId`, `rollNo`, `status` | `{ schoolId, sessionId, classId, sectionId, rollNo }` (`unique`), `{ schoolId, sessionId, studentId }` (`unique`) |
+| `people_guardians` | `schoolId`, `userId`, `name`, `nameBn`, `phone`, `relation`, `studentIds` | `{ schoolId: 1, phone: 1 }`, `{ schoolId: 1, userId: 1 }` |
+| `people_teachers` | `schoolId`, `userId`, `employeeId`, `name`, `nameBn`, `phone`, `designation`, `employmentStatus` | `{ schoolId: 1, employeeId: 1 }` (`unique`) |
+| `teacher_assignments` | `schoolId`, `sessionId`, `teacherId`, `classId`, `sectionId`, `subjectId`, `isClassTeacher` | `{ schoolId, sessionId, teacherId, classId, sectionId, subjectId }` (`unique`) |
+| `people_staff` | `schoolId`, `userId`, `employeeId`, `name`, `phone`, `department`, `designation` | `{ schoolId: 1, employeeId: 1 }` (`unique`) |
+
+---
+
+## 4. Operations, Exams, Billing & Notices
+
+| Collection | Key Fields | Compound Indexes |
+| :--- | :--- | :--- |
+| `daily_attendance` | `schoolId`, `sessionId`, `classId`, `sectionId`, `studentId`, `dateKey` (`YYYY-MM-DD` Dhaka), `status`, `markedBy` | `{ schoolId: 1, sessionId: 1, studentId: 1, dateKey: 1 }` (`unique`) |
+| `diaryentries` | `schoolId`, `sessionId`, `classId`, `sectionId`, `subjectId`, `teacherId`, `dateKey`, `title`, `classwork`, `homework`, `dueDate` | `{ schoolId: 1, classId: 1, sectionId: 1, dateKey: -1 }` |
+| `exams` | `schoolId`, `sessionId`, `name`, `examType`, `startDate`, `endDate`, `isPublished`, `gradingScale` | `{ schoolId: 1, sessionId: 1, isPublished: 1 }` |
+| `marks` | `schoolId`, `examId`, `sessionId`, `classId`, `subjectId`, `studentId`, `obtainedMarks`, `maxMarks`, `passMarks`, `grade`, `gradePoint`, `isAbsent` | `{ schoolId: 1, examId: 1, subjectId: 1, studentId: 1 }` (`unique`) |
+| `fee_structures` | `schoolId`, `sessionId`, `classId`, `name`, `category`, `amountPaisa`, `frequency` | `{ schoolId: 1, sessionId: 1, classId: 1 }` |
+| `billing_invoices` | `schoolId`, `sessionId`, `studentId`, `invoiceNumber`, `items`, `waiverPaisa`, `finePaisa`, `totalPaisa`, `paidPaisa`, `status` | `{ schoolId: 1, invoiceNumber: 1 }` (`unique`), `{ schoolId: 1, studentId: 1, status: 1 }` |
+| `ledger_transactions` | `schoolId`, `invoiceId`, `studentId`, `receiptNumber`, `amountPaisa`, `method`, `gatewayTxnId`, `approvalStatus`, `approvedBy` | `{ schoolId: 1, receiptNumber: 1 }` (`unique`), `{ schoolId: 1, gatewayTxnId: 1 }` (`unique, sparse`) |
+| `school_notices` | `schoolId`, `title`, `content`, `audience`, `targetClassId`, `channel`, `deliveryStatus`, `publishedAt` | `{ schoolId: 1, publishedAt: -1 }`, `{ schoolId: 1, audience: 1, publishedAt: -1 }` |
