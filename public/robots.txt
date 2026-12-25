@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /api/
+Disallow: /super-admin
+Disallow: /admin
+Disallow: /teacher
+Disallow: /accountant
+Disallow: /parent
+Disallow: /student
