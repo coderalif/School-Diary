@@ -59,7 +59,7 @@ export const diaryService = {
       if (filter.sectionId) query.sectionId = filter.sectionId;
     }
 
-    return DiaryEntryModel.find(query).sort({ dateKey: -1, createdAt: -1 }).lean();
+    return DiaryEntryModel.find(query).sort({ dateKey: -1, createdAt: -1 }).limit(100).lean();
   },
 
   async createEntry(rawInput: unknown) {

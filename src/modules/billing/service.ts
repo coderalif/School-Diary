@@ -24,7 +24,7 @@ export const billingService = {
       throw new AuthError("Active school context is required.", 403, "NO_ACTIVE_SCHOOL");
     }
     await connectDB();
-    return FeeStructureModel.find({ schoolId }).sort({ createdAt: -1 }).lean();
+    return FeeStructureModel.find({ schoolId }).sort({ createdAt: -1 }).limit(100).lean();
   },
 
   async createFeeStructure(rawInput: unknown) {
@@ -60,7 +60,7 @@ export const billingService = {
       query.studentId = own._id;
     }
 
-    return BillingInvoiceModel.find(query).sort({ createdAt: -1 }).lean();
+    return BillingInvoiceModel.find(query).sort({ createdAt: -1 }).limit(100).lean();
   },
 
   async createInvoice(rawInput: unknown) {
@@ -109,7 +109,7 @@ export const billingService = {
       query.studentId = own._id;
     }
 
-    return LedgerTransactionModel.find(query).sort({ createdAt: -1 }).lean();
+    return LedgerTransactionModel.find(query).sort({ createdAt: -1 }).limit(100).lean();
   },
 
   /**
