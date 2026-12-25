@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Building2,
   Calendar,
@@ -381,6 +382,15 @@ export function AcademicsWorkspace() {
           { label: "Admin", href: "/admin" },
           { label: "School & Academics" },
         ]}
+        actions={
+          <Link
+            href="/admin/routine"
+            className="inline-flex min-h-[44px] sm:min-h-0 sm:h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary/60"
+          >
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            Class Routine
+          </Link>
+        }
       />
 
       <div className="flex flex-wrap gap-2 border-b border-border pb-3">

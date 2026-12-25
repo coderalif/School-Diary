@@ -1,58 +1,44 @@
-# API Specification — School Diary
+# API Specification — School Diary (v1)
 
-All API endpoints live under `/api/*` as Next.js Route Handlers.  
-**Standard Response Format:**
-- Success: `{ success: true, data: T, meta?: { page, limit, total, totalPages } }`
-- Error: `{ success: false, error: { code: string, message: string, details?: Record<string, string[]> } }`
+All domain APIs live under `/api/v1/*` with standardized JSON responses:
+- **Success:** `{ success: true, data: T }`
+- **Error:** `{ success: false, error: { code, message, details? } }` (`400` Validation, `401` Auth/Signature, `403` RBAC/Tenant/Ownership, `404` Not Found, `409` Conflict/Duplicate, `413` >1MB Payload, `429` Rate Limit/Quota)
 
 ---
 
-## 1. Authentication & Account (`/api/auth/*`)
-- `POST /api/auth/login` — Authenticate with email & password, set HTTP-only session cookie, log loginHistory.
-- `POST /api/auth/logout` — Clear session cookie.
-- `GET /api/auth/me` — Return current authenticated user profile & role permissions.
-- `POST /api/auth/forgot-password` — Generate secure reset token (rate-limited).
-- `POST /api/auth/reset-password` — Verify token and update password hash.
-- `PATCH /api/users/profile` — Update own profile / change password.
+## 1. Health & Uploads
+- `GET /api/health` — Cached (`s-maxage=300`) service health check.
+- `POST /api/v1/uploads/sign` — Issues SHA-1 signed Cloudinary upload parameters (`SCHOOL_ADMIN` only, MIME & 2MB validation).
 
-## 2. School & Academic Management (`/api/school/*`, `/api/academic/*`)
-- `GET/PATCH /api/school/profile` — View or update school profile & Bangladesh settings.
-- `GET/POST /api/academic/years` & `PATCH /api/academic/years/[id]` — Manage academic years & active year.
-- `GET/POST /api/academic/classes` & `PATCH/DELETE /api/academic/classes/[id]` — Manage classes.
-- `GET/POST /api/academic/sections` & `PATCH/DELETE /api/academic/sections/[id]` — Manage sections & class teachers.
-- `GET/POST /api/academic/subjects` & `PATCH/DELETE /api/academic/subjects/[id]` — Manage subjects.
-- `GET/POST /api/academic/holidays` & `DELETE /api/academic/holidays/[id]` — Manage school holidays.
+## 2. Authentication & Session (`/api/v1/auth/*`)
+- `POST /api/v1/auth/login` — Email or normalized `+880` phone + password login, persistent MongoDB TTL rate limiting, HTTP-only signed session cookie.
+- `POST /api/v1/auth/logout` — Revokes MongoDB `sessions` document and clears cookie.
+- `GET /api/v1/auth/me` — Returns authenticated session summary.
+- `POST /api/v1/auth/switch-school` — Switches active `schoolId` after verifying `ACTIVE` `SchoolMembership`.
 
-## 3. People Management (`/api/students/*`, `/api/teachers/*`, `/api/guardians/*`)
-- `GET/POST /api/students` — Paginated, searchable, class/section-filtered student list; admit new student (transactional: User + Student + Enrollment + Guardian link).
-- `GET/PATCH/DELETE /api/students/[id]` — View/update/withdraw student (strictly RBAC & parent-child checked).
-- `POST /api/students/promote` — Promote students to next academic year/class.
-- `GET/POST /api/teachers` & `GET/PATCH /api/teachers/[id]` — Manage teachers and subject/class assignments.
-- `GET /api/guardians/my-children` — Parent-only endpoint returning linked children summaries.
+## 3. School & Academics (`/api/v1/academics/*`)
+- `GET/PATCH /api/v1/academics/school` — School profile (Bangla + English, `+880`).
+- `GET/POST /api/v1/academics/sessions` & `POST /api/v1/academics/sessions/[id]/activate` — Transactional single-active-session toggle.
+- `GET/POST /api/v1/academics/shifts` & `DELETE /api/v1/academics/shifts/[id]`
+- `GET/POST /api/v1/academics/classes` & `DELETE /api/v1/academics/classes/[id]`
+- `GET/POST /api/v1/academics/sections` & `DELETE /api/v1/academics/sections/[id]`
+- `GET/POST /api/v1/academics/subjects` & `DELETE /api/v1/academics/subjects/[id]`
+- `GET/POST /api/v1/academics/holidays` & `DELETE /api/v1/academics/holidays/[id]`
+- `GET/POST /api/v1/academics/routines` & `DELETE /api/v1/academics/routines/[id]` — Teacher/Room/Section overlap conflict detection (`409`).
 
-## 4. Attendance & Leave (`/api/attendance/*`, `/api/leaves/*`)
-- `GET/POST /api/attendance` — Fetch class attendance for a date/session; bulk mark attendance (prevents duplicates).
-- `GET /api/attendance/report` — Monthly attendance summary by class or student.
-- `GET/POST /api/leaves` — List leave requests (scoped by role); submit student or teacher leave request.
-- `PATCH /api/leaves/[id]/review` — Approve or reject leave request (Teacher/Admin/Principal).
+## 4. People (`/api/v1/people/*`)
+- `GET/POST /api/v1/people/students` — Search, filter, paginate; atomic Student + Enrollment + optional Guardian creation.
+- `GET/PATCH /api/v1/people/students/[id]` & `POST /api/v1/people/students/[id]/promote` — Ownership-checked reads & non-destructive session promotion.
+- `GET/POST /api/v1/people/guardians`, `GET/POST /api/v1/people/teachers`, `POST /api/v1/people/teachers/assignments`, `GET/POST /api/v1/people/staff`.
 
-## 5. Digital Diary, Homework & Study Planner (`/api/diary/*`, `/api/assignments/*`, `/api/study-planner/*`)
-- `GET/POST /api/diary` & `PATCH/DELETE /api/diary/[id]` — Daily classwork, homework, and lesson notes.
-- `GET/POST /api/assignments` & `POST /api/assignments/[id]/submit` — Assignment creation & student submission.
-- `PATCH /api/submissions/[id]/grade` — Teacher grading & feedback.
-- `GET/POST /api/study-planner` & `PATCH/DELETE /api/study-planner/[id]` — Student personal study planner items.
+## 5. Attendance, Diary, Exams, Billing, Notices & Dashboard
+- `GET/POST /api/v1/attendance` — Idempotent class attendance grid (`Asia/Dhaka` `dateKey`).
+- `GET/POST /api/v1/diary` & `DELETE /api/v1/diary/[id]` — Daily classwork/homework entries.
+- `GET/POST /api/v1/exams`, `POST /api/v1/exams/[id]/publish`, `POST /api/v1/exams/marks`, `GET /api/v1/exams/report-card` — Configurable grading, publish lock, GPA & report cards.
+- `GET/POST /api/v1/billing/fee-structures`, `GET/POST /api/v1/billing/invoices`, `GET/POST /api/v1/billing/payments`, `POST /api/v1/billing/payments/[id]/approve`, `POST /api/v1/billing/webhook` — Integer-paisa ledger, manual approval, HMAC + 5-min timestamp replay + idempotent webhook.
+- `GET/POST /api/v1/notices` & `DELETE /api/v1/notices/[id]` — Role/class notices with `QUEUED`/`SENT`/`FAILED` adapter status.
+- `GET /api/v1/dashboard/overview` — Live role-scoped KPI metrics.
 
-## 6. Examinations & Results (`/api/exams/*`, `/api/grading-policies/*`, `/api/marks/*`)
-- `GET/POST /api/grading-policies` & `PATCH /api/grading-policies/[id]` — Configurable grading rules.
-- `GET/POST /api/exams` & `PATCH /api/exams/[id]/publish` — Exam management & result publication.
-- `GET/POST /api/marks` — Bulk marks entry & automatic grade/GPA calculation.
-- `GET /api/results/report-card` — Generate student report card data (only published exams for Student/Parent).
-
-## 7. Extra-Curricular, Routine, Notices, Library & Finance
-- `GET/POST /api/activities` & `POST /api/activities/[id]/participate` — Extra-curricular clubs & events.
-- `GET/POST /api/routines` — Weekly timetable with teacher/room conflict detection.
-- `GET/POST /api/notices` & `GET/PATCH /api/notifications` — Notices and user notifications (read/unread).
-- `GET/POST /api/library/books` & `POST /api/library/issues` & `PATCH /api/library/issues/[id]/return` — Library management.
-- `GET/POST /api/finance/fee-structures`, `/api/finance/invoices`, `/api/finance/payments` — BDT invoicing and verified manual payment recording.
-- `GET /api/reports/overview` — Role-scoped real database analytics.
-- `POST /api/uploads/sign` — Generate signed Cloudinary upload parameters after validating file type/size.
+## 6. EJP-14 Bounded AI Agents (`/api/v1/agents/*`)
+- `POST /api/v1/agents/classroom-brief` — Core 1: Teacher/Admin classroom attendance & diary summary (`E1..En` evidence, zero student PII).
+- `POST /api/v1/agents/study-planner` — Core 2: Student/Parent deadline-sorted weekly study plan (`E1..En` evidence, strict ownership check).
