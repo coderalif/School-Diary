@@ -6,6 +6,11 @@ import {
   recordFailedLoginAttempt,
 } from "@/modules/identity/rate-limit.ts";
 import {
+  checkPersistentLoginLimit,
+  clearPersistentLoginLimit,
+  recordPersistentFailedLogin,
+} from "@/modules/identity/rate-limit-store.ts";
+import {
   clearSessionCookie,
   createSignedSessionToken,
   hashSessionToken,
@@ -55,18 +60,25 @@ export const identityService = {
       throw new RateLimitError(rate.retryAfterSeconds);
     }
 
+    const persistentRate = await checkPersistentLoginLimit(meta.ipAddress, rateKey);
+    if (!persistentRate.allowed) {
+      throw new RateLimitError(persistentRate.retryAfterSeconds);
+    }
+
     const user = await identityRepository.findUserForLogin(
       normalizedPhone ? { phone: normalizedPhone } : { email: normalizedEmail }
     );
 
     if (!user || !user.isActive) {
       recordFailedLoginAttempt(meta.ipAddress, rateKey);
+      await recordPersistentFailedLogin(meta.ipAddress, rateKey);
       throw new AuthError("Invalid email/phone or password.", 401, "INVALID_CREDENTIALS");
     }
 
     const passwordOk = await verifyPassword(parsed.password, user.passwordHash);
     if (!passwordOk) {
       recordFailedLoginAttempt(meta.ipAddress, rateKey);
+      await recordPersistentFailedLogin(meta.ipAddress, rateKey);
       throw new AuthError("Invalid email/phone or password.", 401, "INVALID_CREDENTIALS");
     }
 
@@ -80,6 +92,7 @@ export const identityService = {
     }
 
     clearLoginRateLimit(meta.ipAddress, rateKey);
+    await clearPersistentLoginLimit(meta.ipAddress, rateKey);
 
     const primaryMembership = memberships[0];
     const activeSchoolId = primaryMembership.schoolId
