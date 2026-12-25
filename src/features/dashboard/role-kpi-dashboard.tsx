@@ -8,6 +8,8 @@ import { ROLE_METADATA, type UserRole } from "@/types/roles";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorState, LoadingState } from "@/components/ui/states";
+import { TeacherBriefPanel } from "@/features/ai/teacher-brief-panel";
+import { StudyPlannerPanel } from "@/features/ai/study-planner-panel";
 
 interface KpiItem {
   label: string;
@@ -88,6 +90,9 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
           ))}
         </div>
       )}
+
+      {role === "teacher" && <TeacherBriefPanel />}
+      {(role === "student" || role === "parent") && <StudyPlannerPanel />}
 
       <div>
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
