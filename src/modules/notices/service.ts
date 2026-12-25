@@ -56,6 +56,7 @@ export const noticesService = {
 
     return SchoolNoticeModel.find(query)
       .sort({ isPinned: -1, publishedAt: -1 })
+      .limit(100)
       .lean();
   },
 

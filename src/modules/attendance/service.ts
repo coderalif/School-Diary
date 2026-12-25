@@ -89,7 +89,7 @@ export const attendanceService = {
       );
     }
 
-    return DailyAttendanceModel.find(query).sort({ dateKey: -1 }).lean();
+    return DailyAttendanceModel.find(query).sort({ dateKey: -1 }).limit(200).lean();
   },
 
   async markClassAttendance(rawInput: unknown) {

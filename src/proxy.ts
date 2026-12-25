@@ -19,6 +19,14 @@ export function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith("/api/v1/")) {
+    const contentLength = Number(request.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > 1_048_576) {
+      return NextResponse.json(
+        { success: false, error: { code: "PAYLOAD_TOO_LARGE", message: "Request body exceeds 1MB limit." } },
+        { status: 413 }
+      );
+    }
+
     const ua = request.headers.get("user-agent");
     // Allow payment gateway webhooks even if provider omits standard browser UA
     if (pathname !== "/api/v1/billing/webhook" && isBlockedBotUserAgent(ua)) {
@@ -58,5 +66,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 };
