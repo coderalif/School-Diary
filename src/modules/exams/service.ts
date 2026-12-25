@@ -30,7 +30,7 @@ export const examsService = {
       query.isPublished = true;
     }
 
-    return ExamModel.find(query).sort({ startDate: -1 }).lean();
+    return ExamModel.find(query).sort({ startDate: -1 }).limit(100).lean();
   },
 
   async createExam(rawInput: unknown) {

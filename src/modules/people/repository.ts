@@ -285,7 +285,7 @@ export const peopleRepository = {
 
   async listGuardians(schoolId: string) {
     await connectDB();
-    return GuardianProfileModel.find({ schoolId }).sort({ createdAt: -1 }).lean();
+    return GuardianProfileModel.find({ schoolId }).sort({ createdAt: -1 }).limit(200).lean();
   },
 
   async createGuardian(
@@ -319,8 +319,8 @@ export const peopleRepository = {
   async listTeachers(schoolId: string) {
     await connectDB();
     const [teachers, assignments] = await Promise.all([
-      TeacherProfileModel.find({ schoolId }).sort({ createdAt: -1 }).lean(),
-      TeacherAssignmentModel.find({ schoolId }).lean(),
+      TeacherProfileModel.find({ schoolId }).sort({ createdAt: -1 }).limit(200).lean(),
+      TeacherAssignmentModel.find({ schoolId }).limit(500).lean(),
     ]);
     return { teachers, assignments };
   },
@@ -337,7 +337,7 @@ export const peopleRepository = {
 
   async listStaff(schoolId: string) {
     await connectDB();
-    return StaffProfileModel.find({ schoolId }).sort({ createdAt: -1 }).lean();
+    return StaffProfileModel.find({ schoolId }).sort({ createdAt: -1 }).limit(200).lean();
   },
 
   async createStaff(schoolId: string, input: Record<string, unknown>) {
