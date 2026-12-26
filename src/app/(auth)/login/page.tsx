@@ -95,7 +95,7 @@ function LoginFormContent() {
               Sign in to School Diary
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Use your school email or Bangladesh phone (+880 / 01XXXXXXXXX).
+              Sign in with your school-issued email or +880 phone. Select a demo role below to test any portal.
             </p>
           </div>
 
@@ -176,8 +176,17 @@ function LoginFormContent() {
 
               <div className="mt-5 border-t border-border pt-4">
                 <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Quick-fill demo role email</span>
-                  <span className="font-mono">Pass: DemoPass#2026</span>
+                  <span>1. Choose a demo role</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPassword("DemoPass#2026");
+                      setErrorMessage(null);
+                    }}
+                    className="rounded border border-border bg-secondary/60 px-2 py-0.5 font-mono text-[11px] text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                  >
+                    Fill Password: DemoPass#2026
+                  </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {DEMO_PORTAL_ACCOUNTS.map((account) => {
@@ -200,6 +209,13 @@ function LoginFormContent() {
                       </button>
                     );
                   })}
+                </div>
+
+                <div className="mt-4 rounded-md border border-border/80 bg-secondary/40 p-3 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">No public Sign Up:</span>{" "}
+                  For student and parent privacy, accounts are provisioned by your{" "}
+                  <span className="font-medium text-foreground">School Admin</span>. To test all portals, pick any demo role above and click{" "}
+                  <span className="font-mono text-foreground">Fill Password</span>.
                 </div>
               </div>
             </CardContent>
