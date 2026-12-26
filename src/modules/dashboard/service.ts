@@ -1,5 +1,7 @@
 import { connectDB } from "@/lib/db/mongoose";
 import { formatBDTFromPaisa } from "@/lib/utils";
+import { SchoolProfileModel } from "@/modules/academics/models";
+import { MembershipModel } from "@/modules/identity/models";
 import { requireSession } from "@/modules/identity/policy";
 import { DailyAttendanceModel } from "@/modules/attendance/models";
 import { toDhakaDateKey } from "@/modules/attendance/schema";
@@ -19,18 +21,66 @@ export interface KpiCardData {
   helper: string;
 }
 
+export interface PlatformSchoolSummary {
+  id: string;
+  code: string;
+  name: string;
+  nameBn?: string;
+  isActive: boolean;
+}
+
 export const dashboardService = {
-  async getOverview(): Promise<{ role: string; kpis: KpiCardData[] }> {
+  async getOverview(): Promise<{
+    role: string;
+    kpis: KpiCardData[];
+    schools?: PlatformSchoolSummary[];
+  }> {
     const session = await requireSession();
     const schoolId = session.activeSchoolId;
     await connectDB();
 
     if (!schoolId) {
+      const [schools, totalStudents, totalTeachers, totalMemberships] = await Promise.all([
+        SchoolProfileModel.find({})
+          .select("code name nameBn isActive")
+          .sort({ createdAt: 1 })
+          .lean<{ _id: unknown; code: string; name: string; nameBn?: string; isActive?: boolean }[]>(),
+        StudentProfileModel.countDocuments({ status: "ACTIVE" }),
+        TeacherProfileModel.countDocuments({ employmentStatus: "ACTIVE" }),
+        MembershipModel.countDocuments({ status: "ACTIVE" }),
+      ]);
+
       return {
         role: session.role,
         kpis: [
-          { label: "Platform Role", value: session.role, helper: "Platform-level scope" },
+          {
+            label: "Registered Schools",
+            value: String(schools.length),
+            helper: "Active multi-tenant schools",
+          },
+          {
+            label: "Platform Students",
+            value: String(totalStudents),
+            helper: "Across all active schools",
+          },
+          {
+            label: "Platform Teachers",
+            value: String(totalTeachers),
+            helper: "Active faculty accounts",
+          },
+          {
+            label: "Active Memberships",
+            value: String(totalMemberships),
+            helper: "Platform & school roles",
+          },
         ],
+        schools: schools.map((s) => ({
+          id: String(s._id),
+          code: s.code,
+          name: s.name,
+          nameBn: s.nameBn ?? undefined,
+          isActive: Boolean(s.isActive),
+        })),
       };
     }
 
