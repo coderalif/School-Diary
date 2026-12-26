@@ -11,7 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
+import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 
 interface InvoiceItem {
@@ -115,13 +115,13 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
     <div className="space-y-6">
       <PageHeader
         title="Fees & Billing (BDT ৳)"
-        description="Integer-paisa invoices, waivers, fines, manual Cash/Bank-slip approval, and immutable ledger receipts."
+        description="Tuition invoices, waivers, late fines, Cash & Bank-slip approvals, and verifiable receipts."
         actions={canManage ? (
           <Button size="sm" onClick={() => setInvoiceOpen(true)}><Plus className="h-4 w-4" /> Create Invoice</Button>
         ) : undefined}
       />
 
-      {isLoading ? <LoadingState message="Loading invoices & ledger..." /> : error ? <ErrorState message={error} onRetry={reload} /> : (
+      {isLoading ? <TableSkeleton /> : error ? <ErrorState message={error} onRetry={reload} /> : (
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Invoices */}
           <Card>
@@ -131,8 +131,8 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
                   <Wallet className="h-5 w-5" />
                 </div>
                 <div>
-                  <CardTitle>Invoices ({invoices.length})</CardTitle>
-                  <CardDescription>All amounts in integer paisa</CardDescription>
+                  <CardTitle className="tabular-nums">Invoices ({invoices.length})</CardTitle>
+                  <CardDescription>School tuition &amp; fee statements in BDT</CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -142,8 +142,8 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
               ) : invoices.map((inv) => (
                 <div key={inv._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/30 p-4 text-sm transition-colors hover:border-primary/25">
                   <div>
-                    <p className="font-semibold text-foreground">{inv.invoiceNumber}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="font-semibold text-foreground tabular-nums">{inv.invoiceNumber}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                       Total: <span className="font-medium text-foreground">{formatBDTFromPaisa(inv.totalPaisa)}</span>
                       {" · "}Paid: <span className="font-medium text-emerald-600">{formatBDTFromPaisa(inv.paidPaisa)}</span>
                       {" · "}Due: {formatDateBD(inv.dueDate)}

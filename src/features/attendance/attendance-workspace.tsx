@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
+import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 
 type AttendanceStatus = "PRESENT" | "ABSENT" | "LATE" | "EXCUSED";
@@ -108,6 +108,20 @@ export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) 
     finally { setIsSaving(false); }
   };
 
+  const summaryCounts = React.useMemo(() => {
+    const counts: Record<AttendanceStatus, number> = { PRESENT: 0, ABSENT: 0, LATE: 0, EXCUSED: 0 };
+    for (const s of students) {
+      counts[marks[s._id] ?? "PRESENT"] += 1;
+    }
+    return counts;
+  }, [marks, students]);
+
+  const handleMarkAllPresent = () => {
+    const next: Record<string, AttendanceStatus> = {};
+    for (const s of students) next[s._id] = "PRESENT";
+    setMarks(next);
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -155,14 +169,21 @@ export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) 
         </Card>
       )}
 
-      {isLoading ? <LoadingState message="Loading attendance..." /> : error ? <ErrorState message={error} onRetry={loadGridOrHistory} /> : canMark ? (
+      {isLoading ? <TableSkeleton /> : error ? <ErrorState message={error} onRetry={loadGridOrHistory} /> : canMark ? (
         students.length === 0 ? (
           <EmptyState title="Select Session, Class & Section" description="Choose a class and section above and click Load Grid to mark attendance." icon={<CalendarCheck className="h-6 w-6" />} />
         ) : (
           <Card>
-            <CardHeader>
-              <CardTitle>Class Attendance Grid</CardTitle>
-              <CardDescription>{students.length} students · {formatDateBD(dateKey)}</CardDescription>
+            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>Class Attendance Grid</CardTitle>
+                <CardDescription className="tabular-nums">
+                  {students.length} students · {formatDateBD(dateKey)} · Present {summaryCounts.PRESENT} · Absent {summaryCounts.ABSENT} · Late {summaryCounts.LATE}
+                </CardDescription>
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={handleMarkAllPresent}>
+                Mark All Present
+              </Button>
             </CardHeader>
             <CardContent className="divide-y divide-border p-0">
               {students.map((student) => (

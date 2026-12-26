@@ -11,7 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
+import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 
 interface ExamItem { _id: string; sessionId: string; name: string; examType: string; startDate: string; endDate: string; isPublished: boolean; }
@@ -45,9 +45,15 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
   const [createOpen, setCreateOpen] = React.useState(false);
   const [marksOpen,  setMarksOpen]  = React.useState(false);
   const [isSaving,   setIsSaving]   = React.useState(false);
+  const [selectedStudentId, setSelectedStudentId] = React.useState("");
 
   const [examForm,  setExamForm]  = React.useState({ sessionId: "", name: "", examType: "half_yearly", startDate: "", endDate: "" });
   const [marksForm, setMarksForm] = React.useState({ examId: "", sessionId: "", classId: "", subjectId: "", studentId: "", obtainedMarks: "80", maxMarks: "100", passMarks: "33" });
+
+  const subjectNameById = React.useMemo(
+    () => new Map(subjects.map((s) => [s._id, s.name])),
+    [subjects]
+  );
 
   const fetchAll = React.useCallback(async () => {
     const [eRes, sessRes, clsRes, subRes, stuRes] = await Promise.all([fetch("/api/v1/exams"), fetch("/api/v1/academics/sessions"), fetch("/api/v1/academics/classes"), fetch("/api/v1/academics/subjects"), fetch("/api/v1/people/students?limit=50")]);
@@ -140,47 +146,77 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
         />
       </div>
 
-      {isLoading ? <LoadingState message="Loading examinations..." /> : error ? <ErrorState message={error} onRetry={reload} /> : exams.length === 0 ? (
+      {isLoading ? <TableSkeleton /> : error ? <ErrorState message={error} onRetry={reload} /> : exams.length === 0 ? (
         <EmptyState title="No examinations found" description={mode === "viewer" ? "Published exam results will appear here once released by the school." : "Create an examination term to begin marks entry."} icon={<GraduationCap className="h-6 w-6" />} />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 print:hidden">
-          {exams.map((exam, i) => (
-            <Card key={exam._id} className={`animate-fade-up stagger-${Math.min(i + 1, 4)} card-interactive hover:border-primary/30`}>
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <CardTitle className="text-base">{exam.name}</CardTitle>
-                    <CardDescription className="mt-0.5">{formatDateBD(exam.startDate)} – {formatDateBD(exam.endDate)}</CardDescription>
+        <div className="space-y-4 print:hidden">
+          {mode !== "viewer" && students.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+              <Label htmlFor="report-student-select" className="text-sm font-medium text-muted-foreground">
+                Report Card Student:
+              </Label>
+              <Select
+                id="report-student-select"
+                className="max-w-xs"
+                value={selectedStudentId || students[0]?._id || ""}
+                onChange={(e) => setSelectedStudentId(e.target.value)}
+              >
+                {students.map((st) => (
+                  <option key={st._id} value={st._id}>
+                    {st.studentId} — {st.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {exams.map((exam) => (
+              <Card key={exam._id} className="card-interactive hover:border-primary/30">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <CardTitle className="text-base">{exam.name}</CardTitle>
+                      <CardDescription className="mt-0.5 tabular-nums">{formatDateBD(exam.startDate)} – {formatDateBD(exam.endDate)}</CardDescription>
+                    </div>
+                    <Badge variant={exam.isPublished ? "success" : "warning"}>
+                      {exam.isPublished ? "Published" : "Draft"}
+                    </Badge>
                   </div>
-                  <Badge variant={exam.isPublished ? "success" : "warning"}>
-                    {exam.isPublished ? "Published" : "Draft"}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-2">
-                {mode === "admin" && (
-                  <Button size="sm" variant="outline" disabled={isSaving} onClick={() => void handleTogglePublish(exam)}>
-                    {exam.isPublished ? <><Unlock className="h-3.5 w-3.5" /> Unlock Marks</> : <><Lock className="h-3.5 w-3.5" /> Publish Results</>}
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-2">
+                  {mode === "admin" && (
+                    <Button size="sm" variant="outline" disabled={isSaving} onClick={() => void handleTogglePublish(exam)}>
+                      {exam.isPublished ? <><Unlock className="h-3.5 w-3.5" /> Unlock Marks</> : <><Lock className="h-3.5 w-3.5" /> Publish Results</>}
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void loadReportCard(exam._id, mode === "viewer" ? undefined : (selectedStudentId || students[0]?._id))}
+                  >
+                    View Report Card
                   </Button>
-                )}
-                <Button size="sm" variant="outline" onClick={() => void loadReportCard(exam._id, students[0]?._id)}>
-                  View Report Card
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       )}
 
       {reportCard && (
         <Card className="print:border-none print:shadow-none">
+          <div className="hidden border-b border-border px-6 pb-4 pt-6 text-center print:block">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Official Academic Transcript</p>
+            <h2 className="mt-1 text-xl font-bold text-foreground">{reportCard.exam.name}</h2>
+          </div>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Progress Report — {reportCard.exam.name}</CardTitle>
-              <CardDescription>Student: {reportCard.student.name} ({reportCard.student.studentId}) · Roll: {reportCard.student.rollNo ?? "—"}</CardDescription>
+              <CardDescription className="tabular-nums">Student: {reportCard.student.name} ({reportCard.student.studentId}) · Roll: {reportCard.student.rollNo ?? "—"}</CardDescription>
             </div>
             <div className="flex items-center gap-2 print:hidden">
-              <Badge variant={reportCard.passedAll ? "success" : "destructive"}>GPA: {reportCard.gpa.toFixed(2)}</Badge>
+              <Badge variant={reportCard.passedAll ? "success" : "destructive"} className="tabular-nums">GPA: {reportCard.gpa.toFixed(2)}</Badge>
               <Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print</Button>
             </div>
           </CardHeader>
@@ -193,11 +229,11 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
                 <tbody className="divide-y divide-border">
                   {reportCard.marks.map((m) => (
                     <tr key={m._id} className="hover:bg-secondary/30 transition-colors">
-                      <td className="px-4 py-3">{m.subjectId}</td>
-                      <td className="px-4 py-3">{m.isAbsent ? <Badge variant="destructive">Absent</Badge> : m.obtainedMarks}</td>
-                      <td className="px-4 py-3">{m.maxMarks}</td>
+                      <td className="px-4 py-3 font-medium text-foreground">{subjectNameById.get(m.subjectId) ?? m.subjectId}</td>
+                      <td className="px-4 py-3 tabular-nums">{m.isAbsent ? <Badge variant="destructive">Absent</Badge> : m.obtainedMarks}</td>
+                      <td className="px-4 py-3 tabular-nums">{m.maxMarks}</td>
                       <td className="px-4 py-3 font-semibold">{m.grade}</td>
-                      <td className="px-4 py-3">{m.gradePoint.toFixed(2)}</td>
+                      <td className="px-4 py-3 tabular-nums">{m.gradePoint.toFixed(2)}</td>
                     </tr>
                   ))}
                 </tbody>
