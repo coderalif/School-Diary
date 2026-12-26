@@ -1,3 +1,4 @@
+import dns from "node:dns";
 import mongoose, { type ClientSession } from "mongoose";
 
 interface MongooseCache {
@@ -34,9 +35,20 @@ export async function connectDB(): Promise<typeof mongoose> {
   }
 
   if (!cached.promise) {
+    // why: Some Windows setups leave Node's c-ares DNS resolver on loopback (127.0.0.1/::1),
+    // causing mongodb+srv:// SRV lookups to fail with ECONNREFUSED even when system DNS works.
+    if (
+      process.platform === "win32" &&
+      uri.startsWith("mongodb+srv://") &&
+      dns.getServers().every((server) => server === "127.0.0.1" || server === "::1")
+    ) {
+      dns.setServers(["8.8.8.8", "1.1.1.1"]);
+    }
+
     cached.promise = mongoose.connect(uri, {
       bufferCommands: false,
       maxPoolSize: 10,
+      dbName: process.env.MONGODB_DB_NAME || "school_diary",
     });
   }
 
