@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, BookOpen, LogOut, Menu, User, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ROLE_NAV_ITEMS } from "@/lib/navigation";
+import { ROLE_NAV_ITEMS, type NavItem } from "@/lib/navigation";
 import { ROLE_METADATA, type UserRole } from "@/types/roles";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,45 @@ interface DashboardShellProps {
   avatarUrl?: string;
   schoolName?: string;
   children: React.ReactNode;
+}
+
+function SidebarNavLinks({
+  navItems,
+  pathname,
+  dashboardPath,
+  onNav,
+}: {
+  navItems: NavItem[];
+  pathname: string;
+  dashboardPath: string;
+  onNav?: () => void;
+}) {
+  return (
+    <nav className="flex-1 px-2 py-3" aria-label="Sidebar">
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const isActive =
+          pathname === item.href ||
+          (item.href !== dashboardPath && pathname.startsWith(`${item.href}/`));
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNav}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all duration-100",
+              isActive
+                ? "nav-active"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+            )}
+          >
+            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
 }
 
 export function DashboardShell({
@@ -39,33 +78,6 @@ export function DashboardShell({
     finally { window.location.replace("/login"); }
   };
 
-  const NavLinks = ({ onNav }: { onNav?: () => void }) => (
-    <nav className="flex-1 px-2 py-3" aria-label="Sidebar">
-      {navItems.map((item) => {
-        const Icon     = item.icon;
-        const isActive =
-          pathname === item.href ||
-          (item.href !== roleMeta.dashboardPath && pathname.startsWith(`${item.href}/`));
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNav}
-            className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all duration-100",
-              isActive
-                ? "nav-active"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            )}
-          >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{item.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
-  );
-
   return (
     <div className="flex min-h-screen bg-background">
 
@@ -82,7 +94,11 @@ export function DashboardShell({
           </div>
         </div>
 
-        <NavLinks />
+        <SidebarNavLinks
+          navItems={navItems}
+          pathname={pathname}
+          dashboardPath={roleMeta.dashboardPath}
+        />
 
         {/* Footer */}
         <div className="border-t border-border p-3 space-y-2">
@@ -115,7 +131,12 @@ export function DashboardShell({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <NavLinks onNav={() => setOpen(false)} />
+            <SidebarNavLinks
+              navItems={navItems}
+              pathname={pathname}
+              dashboardPath={roleMeta.dashboardPath}
+              onNav={() => setOpen(false)}
+            />
           </aside>
         </div>
       )}

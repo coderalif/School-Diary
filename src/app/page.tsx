@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   ArrowRight, BookOpen, Building2, CalendarCheck, CheckCircle2,
   Code2, ExternalLink, GraduationCap, Lock, Mail, NotebookPen,
@@ -78,12 +79,35 @@ async function HeroCTA() {
   );
 }
 
+async function SessionRedirectGate({
+  searchParamsPromise,
+}: {
+  searchParamsPromise: Promise<{ home?: string }>;
+}) {
+  const [session, params] = await Promise.all([
+    getOptionalSession(),
+    searchParamsPromise,
+  ]);
+  // why: Signed-in users opening the root URL should land directly in their workspace unless ?home=1 is requested.
+  if (session && params.home !== "1") {
+    redirect(ROLE_HOME_PATH[session.role]);
+  }
+  return null;
+}
+
 /* ─────────────────────────────────────────────────────────
    Page
 ───────────────────────────────────────────────────────── */
-export default function HomePage() {
+export default function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ home?: string }>;
+}) {
   return (
     <div className="min-h-screen bg-background">
+      <Suspense fallback={null}>
+        <SessionRedirectGate searchParamsPromise={searchParams} />
+      </Suspense>
 
       {/* ── Navbar ── */}
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
