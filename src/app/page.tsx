@@ -79,9 +79,17 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-        <section className="max-w-3xl space-y-4 animate-fade-up">
-          <Badge variant="default" className="gap-1.5">
+      <main className="relative mx-auto max-w-6xl overflow-hidden px-4 py-12 sm:px-6 lg:py-16">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-primary/10 blur-3xl animate-float-slow"
+        />
+        <section className="relative max-w-3xl space-y-4 animate-fade-up">
+          <Badge variant="default" className="gap-2">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-foreground/80 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-foreground" />
+            </span>
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Smart School Management & Digital Diary Platform
           </Badge>
@@ -96,10 +104,10 @@ export default function HomePage() {
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               href="/login"
-              className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="group inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-all duration-200 hover:bg-primary/90 hover:shadow-md active:scale-[0.98]"
             >
               Open Login Portal
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
             </Link>
             <Link
               href="/admin"
@@ -117,10 +125,10 @@ export default function HomePage() {
             return (
               <Card
                 key={item.title}
-                className={`animate-fade-up ${staggerClass} card-interactive hover:border-primary/40 hover:shadow-md`}
+                className={`group animate-fade-up ${staggerClass} card-interactive hover:border-primary/40 hover:shadow-md`}
               >
                 <CardHeader className="pb-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <CardTitle className="pt-2">{item.title}</CardTitle>
