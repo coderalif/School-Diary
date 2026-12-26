@@ -7,17 +7,9 @@ import { ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Lock, Mail } from "lucide
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ROLE_METADATA, type UserRole } from "@/types/roles";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useToast } from "@/components/ui/toast";
-
-const PORTALS = [
-  { key: "school_admin", label: "School Admin",  email: "admin@dhakaideal.edu.bd" },
-  { key: "teacher",      label: "Teacher",        email: "teacher@dhakaideal.edu.bd" },
-  { key: "accountant",   label: "Accountant",     email: "accountant@dhakaideal.edu.bd" },
-  { key: "parent",       label: "Parent",         email: "parent@dhakaideal.edu.bd" },
-  { key: "student",      label: "Student",        email: "student@dhakaideal.edu.bd" },
-  { key: "super_admin",  label: "Super Admin",    email: "superadmin@schooldiary.edu.bd" },
-] as const;
 
 export interface ActiveSessionBanner {
   name: string; roleLabel: string; dashboardHref: string;
@@ -25,10 +17,11 @@ export interface ActiveSessionBanner {
 
 export function LoginForm({ activeSession }: { activeSession?: ActiveSessionBanner | null }) {
   const searchParams  = useSearchParams();
-  const portal        = PORTALS.find((p) => p.key === searchParams.get("portal"));
+  const portalKey     = searchParams.get("portal") as UserRole | null;
+  const portalMeta    = portalKey && portalKey in ROLE_METADATA ? ROLE_METADATA[portalKey] : null;
   const { toast }     = useToast();
 
-  const [identifier,   setIdentifier]   = React.useState(portal?.email ?? "");
+  const [identifier,   setIdentifier]   = React.useState("");
   const [password,     setPassword]     = React.useState("");
   const [showPw,       setShowPw]       = React.useState(false);
   const [submitting,   setSubmitting]   = React.useState(false);
@@ -55,7 +48,7 @@ export function LoginForm({ activeSession }: { activeSession?: ActiveSessionBann
     <div className="flex min-h-screen flex-col bg-background">
       {/* Top bar */}
       <div className="flex items-center justify-between border-b border-border px-5 py-3">
-        <Link href="/" className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+        <Link href={activeSession ? "/?home=1" : "/"} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft className="h-3.5 w-3.5" /> Back
         </Link>
         <div className="flex items-center gap-2">
@@ -96,7 +89,7 @@ export function LoginForm({ activeSession }: { activeSession?: ActiveSessionBann
           <div className="rounded-2xl border border-border bg-card shadow-sm">
             <div className="border-b border-border px-5 py-4">
               <p className="text-sm font-semibold text-foreground">
-                {portal ? `${portal.label} Portal` : "Account Login"}
+                {portalMeta ? `${portalMeta.label} Portal` : "Account Login"}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Each role has an isolated workspace
@@ -135,31 +128,12 @@ export function LoginForm({ activeSession }: { activeSession?: ActiveSessionBann
                 </Button>
               </form>
 
-              {/* Demo section */}
-              <div className="mt-5 space-y-3 border-t border-border pt-4">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="font-medium">Try a demo role</span>
-                  <button type="button" onClick={() => { setPassword("DemoPass#2026"); setErrorMsg(null); }} className="rounded-md border border-border bg-secondary px-2 py-1 font-mono text-[11px] text-foreground hover:border-primary/40 hover:text-primary transition-colors">
-                    Fill: DemoPass#2026
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {PORTALS.map((p) => {
-                    const selected = identifier.trim().toLowerCase() === p.email;
-                    return (
-                      <button key={p.key} type="button" onClick={() => { setIdentifier(p.email); setErrorMsg(null); }}
-                        className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-all duration-100 ${selected ? "border-primary bg-primary/8 text-primary" : "border-border bg-secondary/50 text-muted-foreground hover:border-border-strong hover:text-foreground"}`}
-                      >
-                        {p.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
+              {/* Provisioning notice */}
+              <div className="mt-5 border-t border-border pt-4">
                 <p className="rounded-lg border border-border bg-secondary/40 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
                   <strong className="text-foreground">No public sign-up.</strong>{" "}
-                  Accounts are provisioned by your School Admin. Pick any role above and fill the demo password.
+                  For student and parent privacy, accounts are provisioned by your{" "}
+                  <strong className="text-foreground">School Admin</strong>.
                 </p>
               </div>
             </div>
