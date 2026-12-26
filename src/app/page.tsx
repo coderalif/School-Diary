@@ -79,12 +79,8 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="relative mx-auto max-w-6xl overflow-hidden px-4 py-12 sm:px-6 lg:py-16">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-primary/10 blur-3xl animate-float-slow"
-        />
-        <section className="relative max-w-3xl space-y-4 animate-fade-up">
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
+        <section className="max-w-3xl space-y-4 animate-fade-in">
           <Badge variant="default" className="gap-2">
             <span className="relative flex h-2 w-2" aria-hidden="true">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-foreground/80 opacity-75" />
@@ -125,10 +121,10 @@ export default function HomePage() {
             return (
               <Card
                 key={item.title}
-                className={`group animate-fade-up ${staggerClass} card-interactive hover:border-primary/40 hover:shadow-md`}
+                className={`group animate-fade-in ${staggerClass} card-interactive hover:border-primary/40 hover:shadow-md`}
               >
                 <CardHeader className="pb-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors duration-150 group-hover:bg-primary/15">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <CardTitle className="pt-2">{item.title}</CardTitle>
