@@ -60,14 +60,16 @@ export const identityService = {
       throw new RateLimitError(rate.retryAfterSeconds);
     }
 
-    const persistentRate = await checkPersistentLoginLimit(meta.ipAddress, rateKey);
+    // why: Run persistent rate-limit lookup and user lookup in parallel to minimize login round-trips.
+    const [persistentRate, user] = await Promise.all([
+      checkPersistentLoginLimit(meta.ipAddress, rateKey),
+      identityRepository.findUserForLogin(
+        normalizedPhone ? { phone: normalizedPhone } : { email: normalizedEmail }
+      ),
+    ]);
     if (!persistentRate.allowed) {
       throw new RateLimitError(persistentRate.retryAfterSeconds);
     }
-
-    const user = await identityRepository.findUserForLogin(
-      normalizedPhone ? { phone: normalizedPhone } : { email: normalizedEmail }
-    );
 
     if (!user || !user.isActive) {
       recordFailedLoginAttempt(meta.ipAddress, rateKey);
@@ -92,7 +94,6 @@ export const identityService = {
     }
 
     clearLoginRateLimit(meta.ipAddress, rateKey);
-    await clearPersistentLoginLimit(meta.ipAddress, rateKey);
 
     const primaryMembership = memberships[0];
     const activeSchoolId = primaryMembership.schoolId
@@ -100,16 +101,19 @@ export const identityService = {
       : null;
 
     const { signedToken, tokenHash, expiresAt } = createSignedSessionToken();
-    await identityRepository.createSession({
-      tokenHash,
-      userId: String(user._id),
-      activeSchoolId,
-      ipAddress: meta.ipAddress,
-      userAgent: meta.userAgent,
-      expiresAt,
-    });
+    await Promise.all([
+      clearPersistentLoginLimit(meta.ipAddress, rateKey),
+      identityRepository.createSession({
+        tokenHash,
+        userId: String(user._id),
+        activeSchoolId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        expiresAt,
+      }),
+      identityRepository.touchLastLogin(String(user._id)),
+    ]);
 
-    await identityRepository.touchLastLogin(String(user._id));
     await setSessionCookie(signedToken, expiresAt);
 
     const role = primaryMembership.role as V1Role;
