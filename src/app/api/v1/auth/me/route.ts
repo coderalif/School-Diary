@@ -11,6 +11,7 @@ export async function GET() {
         userId: session.userId,
         name: session.name,
         nameBn: session.nameBn,
+        avatarUrl: session.avatarUrl,
         role: session.role,
         activeSchoolId: session.activeSchoolId,
         membershipStatus: session.membershipStatus,

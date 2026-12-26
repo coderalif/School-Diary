@@ -68,6 +68,7 @@ export async function getOptionalSession(): Promise<VerifiedSession | null> {
     nameBn: user.nameBn ?? undefined,
     email: user.email ?? undefined,
     phone: user.phone ?? undefined,
+    avatarUrl: user.avatarUrl ?? undefined,
     activeSchoolId: sessionDoc.activeSchoolId ? String(sessionDoc.activeSchoolId) : null,
     role: membership.role as V1Role,
     membershipStatus: membership.status as MembershipStatus,

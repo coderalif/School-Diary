@@ -37,6 +37,7 @@ export interface VerifiedSession {
   nameBn?: string;
   email?: string;
   phone?: string;
+  avatarUrl?: string;
   activeSchoolId: string | null;
   role: V1Role;
   membershipStatus: MembershipStatus;
