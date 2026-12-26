@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -8,6 +9,8 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { getOptionalSession } from "@/modules/identity/policy";
+import { ROLE_HOME_PATH } from "@/modules/identity/service";
 import { ROLE_METADATA } from "@/types/roles";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +52,38 @@ const ACTIVE_V1_ROLES = [
   "student",
 ] as const;
 
+async function HeaderAuthButton() {
+  const session = await getOptionalSession();
+  const href = session ? ROLE_HOME_PATH[session.role] : "/login";
+  const label = session ? "Dashboard" : "Sign In";
+
+  return (
+    <Link
+      href={href}
+      className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+    >
+      {label}
+      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </Link>
+  );
+}
+
+async function HeroPrimaryButton() {
+  const session = await getOptionalSession();
+  const href = session ? ROLE_HOME_PATH[session.role] : "/login";
+  const label = session ? "Open My Dashboard" : "Open Login Portal";
+
+  return (
+    <Link
+      href={href}
+      className="group inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-all duration-200 hover:bg-primary/90 hover:shadow-md active:scale-[0.98]"
+    >
+      {label}
+      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+    </Link>
+  );
+}
+
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-background">
@@ -68,13 +103,19 @@ export default function HomePage() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link
-              href="/login"
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            <Suspense
+              fallback={
+                <Link
+                  href="/login"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                >
+                  Sign In
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              }
             >
-              Sign In
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+              <HeaderAuthButton />
+            </Suspense>
           </div>
         </div>
       </header>
@@ -98,13 +139,19 @@ export default function HomePage() {
             parents, and activity coordinators.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
-            <Link
-              href="/login"
-              className="group inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-all duration-200 hover:bg-primary/90 hover:shadow-md active:scale-[0.98]"
+            <Suspense
+              fallback={
+                <Link
+                  href="/login"
+                  className="group inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-all duration-200 hover:bg-primary/90 hover:shadow-md active:scale-[0.98]"
+                >
+                  Open Login Portal
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+                </Link>
+              }
             >
-              Open Login Portal
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
-            </Link>
+              <HeroPrimaryButton />
+            </Suspense>
             <a
               href="#portals"
               className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
