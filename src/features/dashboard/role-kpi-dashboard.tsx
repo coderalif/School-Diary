@@ -110,15 +110,15 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
 
       {/* Priority Actions */}
       {(PRIORITY_ACTIONS[role]?.length ?? 0) > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {(PRIORITY_ACTIONS[role] ?? []).map((action) => (
             <Link
               key={action.href}
               href={action.href}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/60"
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/60"
             >
               {action.label}
-              <ArrowRight className="h-3 w-3 text-muted-foreground" />
+              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
             </Link>
           ))}
         </div>
@@ -143,10 +143,10 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
                   </CardDescription>
                   <TrendingUp className="h-3.5 w-3.5 text-muted-foreground/50" aria-hidden="true" />
                 </div>
-                <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{kpi.value}</p>
+                <p className="text-3xl font-bold tracking-tight text-foreground tabular-nums">{kpi.value}</p>
               </CardHeader>
               <CardContent className="pt-0">
-                <p className="text-xs text-muted-foreground">{kpi.helper}</p>
+                <p className="text-sm text-muted-foreground">{kpi.helper}</p>
               </CardContent>
             </Card>
           ))}

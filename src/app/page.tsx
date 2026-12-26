@@ -6,7 +6,7 @@ import {
   BookOpen,
   Building2,
   CalendarCheck,
-  Check,
+  CheckCircle2,
   Code2,
   ExternalLink,
   FileText,
@@ -25,65 +25,40 @@ import { ROLE_METADATA, type UserRole } from "@/types/roles";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 /* ─────────────────────────────────────────────────────────
-   Product & Domain Copy
+   Product Content
 ───────────────────────────────────────────────────────── */
-const CAPABILITY_STRIP = [
+const FEATURES = [
   {
     icon: NotebookPen,
-    title: "Daily Class Diary",
-    detail: "Subject-wise classwork & homework synced to parents",
+    title: "Daily Class Diary & Homework",
+    description:
+      "Teachers publish classwork and homework once per section. Parents and students see every subject clearly organized by date.",
   },
   {
     icon: CalendarCheck,
-    title: "Shift Attendance",
-    detail: "Morning & Day shift registers with Asia/Dhaka date lock",
+    title: "Morning & Day Shift Attendance",
+    description:
+      "Fast daily roll call designed for Bangladeshi school shifts, with automatic Asia/Dhaka date tracking and leave records.",
   },
   {
     icon: FileText,
-    title: "Exams & GPA 5.00",
-    detail: "Configurable grading scales, mark entry & report cards",
+    title: "Exams, Marks & GPA 5.00",
+    description:
+      "Enter subject marks, apply pass-mark rules automatically, and publish clean term report cards when results are ready.",
   },
   {
     icon: Receipt,
-    title: "BDT Fee Ledger",
-    detail: "Monthly tuition invoices, approvals & payment receipts",
+    title: "BDT (৳) Fee Ledger & Receipts",
+    description:
+      "Generate monthly tuition invoices, verify payments, and maintain an accurate financial ledger for every student.",
   },
 ];
 
-const WORKFLOW_GROUPS = [
-  {
-    eyebrow: "Teachers & Coordinators",
-    title: "Less paperwork before the bell rings",
-    description:
-      "Take class-wise attendance in under a minute, post today’s homework once for the whole section, and submit term marks without spreadsheet formulas.",
-    points: [
-      "Morning & Day shift class routines",
-      "Daily classroom brief & attendance summary",
-      "Direct subject mark entry with pass-mark rules",
-    ],
-  },
-  {
-    eyebrow: "Parents & Students",
-    title: "Everything from school, clearly organized",
-    description:
-      "Parents see only their own children’s homework, attendance records, published report cards, and monthly fee status — in English or Bangla.",
-    points: [
-      "Today’s homework & submission checklist",
-      "Term transcripts & subject-wise grades",
-      "Weekly study planner & school notices",
-    ],
-  },
-  {
-    eyebrow: "Principals & Accountants",
-    title: "Full visibility across academics and BDT billing",
-    description:
-      "Configure sessions, classes, and teacher assignments while tracking tuition collections, pending payment approvals, and overdue invoices.",
-    points: [
-      "Multi-school & branch data separation",
-      "Integer-accurate BDT (৳) fee accounting",
-      "Targeted notices by class, section, or role",
-    ],
-  },
+const HIGHLIGHTS = [
+  { value: "Class 1–12", label: "Bangla & English Medium" },
+  { value: "Morning & Day", label: "Shift-Aware Routines" },
+  { value: "GPA 5.00", label: "BD Grading & Transcripts" },
+  { value: "BDT ৳", label: "Tuition & Fee Receipts" },
 ];
 
 const ROLES: Array<{ key: UserRole; icon: LucideIcon }> = [
@@ -105,7 +80,7 @@ async function NavCTA() {
   return (
     <Link
       href={href}
-      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-4 text-sm font-semibold text-background transition-opacity hover:opacity-85"
     >
       {label}
       <ArrowRight className="h-3.5 w-3.5" />
@@ -116,11 +91,11 @@ async function NavCTA() {
 async function HeroCTA() {
   const session = await getOptionalSession();
   const href = session ? ROLE_HOME_PATH[session.role] : "/login";
-  const label = session ? "Open Workspace" : "Sign in to Workspace";
+  const label = session ? "Open Dashboard" : "Sign in to Portal";
   return (
     <Link
       href={href}
-      className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+      className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
     >
       {label}
       <ArrowRight className="h-4 w-4" />
@@ -160,29 +135,29 @@ export default function HomePage({
 
       {/* ── Header ── */}
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <BookOpen className="h-4 w-4" />
             </div>
-            <span className="text-sm font-semibold tracking-tight text-foreground">
+            <span className="text-base font-bold tracking-tight text-foreground">
               School Diary
             </span>
-            <span className="hidden rounded border border-border bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline">
+            <span className="hidden rounded-md border border-border bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground sm:inline">
               Bangladesh
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-7 md:flex">
+          <nav className="hidden items-center gap-8 md:flex">
             <a
-              href="#workflows"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              href="#features"
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              Workflows
+              Features
             </a>
             <a
               href="#portals"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               Portals
             </a>
@@ -190,19 +165,19 @@ export default function HomePage({
               href="https://github.com/coderalif/School-Diary"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              Source
+              GitHub
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <ThemeToggle />
             <Suspense
               fallback={
                 <Link
                   href="/login"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3.5 text-sm font-medium text-background"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-4 text-sm font-semibold text-background"
                 >
                   Sign in <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -215,257 +190,153 @@ export default function HomePage({
       </header>
 
       <main>
-        {/* ── Hero + Authentic Product Preview ── */}
-        <section className="hero-surface border-b border-border">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
-            {/* Left Copy */}
-            <div className="lg:col-span-6">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-primary">
-                Academic &amp; Operations Suite · Session 2026
-              </p>
+        {/* ── Hero ── */}
+        <section className="hero-surface">
+          <div className="mx-auto max-w-4xl px-4 pb-20 pt-20 text-center sm:px-6 lg:pt-28">
+            <p className="mb-4 text-sm font-semibold text-primary">
+              School Management &amp; Digital Diary
+            </p>
 
-              <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12]">
-                Run your school’s daily diary, attendance, and fees in one place.
-              </h1>
+            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem] lg:leading-[1.1]">
+              The everyday workspace for Bangladeshi schools
+            </h1>
 
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
-                Built around how Bangladeshi schools actually operate — morning
-                and day shifts, subject-wise homework diaries, GPA 5.00 report
-                cards, and transparent BDT tuition ledgers.
-              </p>
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Manage daily class diaries, shift attendance, term exam results,
+              and BDT tuition fees in one clear system — connecting teachers,
+              parents, students, and school administration.
+            </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Suspense
-                  fallback={
-                    <Link
-                      href="/login"
-                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground"
-                    >
-                      Sign in to Workspace <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  }
-                >
-                  <HeroCTA />
-                </Suspense>
-                <a
-                  href="#portals"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
-                >
-                  View Role Portals
-                </a>
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-5 text-xs text-muted-foreground">
-                <span>Bangla &amp; English Medium</span>
-                <span aria-hidden="true">·</span>
-                <span>Morning &amp; Day Shifts</span>
-                <span aria-hidden="true">·</span>
-                <span>BDT (৳) Fee Ledger</span>
-              </div>
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+              <Suspense
+                fallback={
+                  <Link
+                    href="/login"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground"
+                  >
+                    Sign in to Portal <ArrowRight className="h-4 w-4" />
+                  </Link>
+                }
+              >
+                <HeroCTA />
+              </Suspense>
+              <a
+                href="#portals"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                Explore Role Portals
+              </a>
             </div>
 
-            {/* Right: Realistic Workspace Preview */}
-            <div className="lg:col-span-6">
-              <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-                {/* Window Header */}
-                <div className="flex items-center justify-between border-b border-border bg-secondary/50 px-4 py-2.5 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-foreground">
-                      Dhaka Ideal Model School
-                    </span>
-                    <span className="text-muted-foreground">·</span>
-                    <span className="text-muted-foreground">
-                      Class 8 · Section A (Morning)
-                    </span>
-                  </div>
-                  <span className="rounded bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground border border-border tabular-nums">
-                    Sun, 26 Dec
-                  </span>
-                </div>
-
-                {/* Preview Body */}
-                <div className="divide-y divide-border">
-                  {/* Daily Diary Block */}
-                  <div className="p-4">
-                    <div className="mb-2.5 flex items-center justify-between">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Today’s Class Diary
-                      </span>
-                      <span className="text-[11px] font-medium text-primary">
-                        2 Entries Published
-                      </span>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-3 rounded-lg border border-border bg-background p-3">
-                        <div>
-                          <p className="text-xs font-semibold text-foreground">
-                            Mathematics — Algebraic Formulae
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            Complete Exercise 4.2 (Questions 1–6) in classwork
-                            notebook.
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
-                          09:15 AM
-                        </span>
-                      </div>
-                      <div className="flex items-start justify-between gap-3 rounded-lg border border-border bg-background p-3">
-                        <div>
-                          <p className="text-xs font-semibold text-foreground">
-                            বাংলা প্রথম পত্র — ভাবসম্প্রসারণ
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            অধ্যায় ৩ থেকে মূলভাব ও অনুশীলনী লিখে আনা।
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
-                          10:05 AM
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Attendance & Fee Snapshot */}
-                  <div className="grid grid-cols-2 divide-x divide-border bg-secondary/20">
-                    <div className="p-4">
-                      <p className="text-[11px] font-medium text-muted-foreground">
-                        Morning Roll Call
-                      </p>
-                      <p className="mt-1 text-lg font-bold text-foreground tabular-nums">
-                        38 / 40{" "}
-                        <span className="text-xs font-normal text-muted-foreground">
-                          Present
-                        </span>
-                      </p>
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-                        <div className="h-full w-[95%] rounded-full bg-primary" />
-                      </div>
-                    </div>
-                    <div className="p-4">
-                      <p className="text-[11px] font-medium text-muted-foreground">
-                        Tuition &amp; Term Status
-                      </p>
-                      <p className="mt-1 text-lg font-bold text-foreground tabular-nums">
-                        ৳ 2,400{" "}
-                        <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                          Paid
-                        </span>
-                      </p>
-                      <p className="mt-1.5 text-[11px] text-muted-foreground tabular-nums">
-                        Half-Yearly GPA 4.88 · Verified
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
+              {[
+                "Bangla & English Medium",
+                "Private Parent & Student Access",
+                "Printable Transcripts & Receipts",
+              ].map((item) => (
+                <span key={item} className="inline-flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                  {item}
+                </span>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* ── 4-Column Capability Strip ── */}
-        <section className="border-b border-border bg-secondary/30">
-          <div className="mx-auto grid max-w-6xl divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-            {CAPABILITY_STRIP.map(({ icon: Icon, title, detail }) => (
-              <div key={title} className="px-5 py-6">
-                <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <Icon className="h-4 w-4 text-primary" />
-                  <span>{title}</span>
-                </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {detail}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ── Workflows by Audience ── */}
-        <section id="workflows" className="scroll-mt-16 py-16 sm:py-20">
+        {/* ── School Highlights Strip ── */}
+        <section className="border-y border-border bg-secondary/35">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Designed for daily school operations
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                One shared record across classrooms, parents, and accounts
-              </h2>
-            </div>
-
-            <div className="mt-10 grid gap-6 lg:grid-cols-3">
-              {WORKFLOW_GROUPS.map((group) => (
-                <div
-                  key={group.eyebrow}
-                  className="flex flex-col rounded-xl border border-border bg-card p-6"
-                >
-                  <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    {group.eyebrow}
+            <div className="grid grid-cols-2 divide-x divide-y divide-border md:grid-cols-4 md:divide-y-0">
+              {HIGHLIGHTS.map(({ value, label }) => (
+                <div key={label} className="px-6 py-8 text-center">
+                  <p className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                    {value}
                   </p>
-                  <h3 className="mt-2 text-base font-semibold text-foreground">
-                    {group.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {group.description}
+                  <p className="mt-1.5 text-sm text-muted-foreground">
+                    {label}
                   </p>
-                  <ul className="mt-5 space-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
-                    {group.points.map((pt) => (
-                      <li key={pt} className="flex items-start gap-2">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ── Role Portals Directory ── */}
-        <section
-          id="portals"
-          className="scroll-mt-16 border-t border-border bg-secondary/25 py-16 sm:py-20"
-        >
+        {/* ── Core Features ── */}
+        <section id="features" className="scroll-mt-16 py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                  Role Workspaces
-                </p>
-                <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground">
-                  Dedicated portals for every staff and family role
-                </h2>
-              </div>
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-              >
-                Go to sign in <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+            <div className="mb-12 text-center">
+              <p className="text-sm font-semibold text-primary">Core Modules</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                Built for how schools work every day
+              </h2>
+              <p className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground">
+                No spreadsheets, no lost paper diaries — every record stays
+                organized by academic session, class, and section.
+              </p>
             </div>
 
-            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2">
+              {FEATURES.map(({ icon: Icon, title, description }) => (
+                <div
+                  key={title}
+                  className="rounded-2xl border border-border bg-card p-7 transition-colors hover:border-border-strong"
+                >
+                  <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-secondary text-primary">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                    {description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── Role Portals ── */}
+        <section
+          id="portals"
+          className="scroll-mt-16 border-t border-border bg-secondary/25 py-20"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="mb-12 text-center">
+              <p className="text-sm font-semibold text-primary">
+                Dedicated Portals
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                Clear access for every role in your school
+              </h2>
+              <p className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground">
+                Select a portal below to sign in to the workspace designed for
+                your responsibilities.
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {ROLES.map(({ key, icon: Icon }) => {
                 const meta = ROLE_METADATA[key];
                 return (
                   <Link
                     key={key}
                     href={`/login?portal=${key}`}
-                    className="group flex flex-col justify-between rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/40"
+                    className="group flex flex-col justify-between rounded-2xl border border-border bg-card p-6 transition-all duration-150 card-interactive hover:border-primary/40"
                   >
                     <div>
-                      <div className="mb-3 flex items-center justify-between">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-secondary text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
-                          <Icon className="h-4 w-4" />
+                      <div className="mb-4 flex items-center justify-between">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-secondary text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+                          <Icon className="h-5 w-5" />
                         </div>
-                        <span className="text-xs font-medium text-muted-foreground transition-colors group-hover:text-primary">
-                          Sign in →
+                        <span className="text-sm font-medium text-muted-foreground transition-colors group-hover:text-primary">
+                          Open →
                         </span>
                       </div>
-                      <h3 className="text-sm font-semibold text-foreground">
+                      <h3 className="text-base font-semibold text-foreground">
                         {meta.label}
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                         {meta.description}
                       </p>
                     </div>
@@ -475,22 +346,51 @@ export default function HomePage({
             </div>
           </div>
         </section>
+
+        {/* ── Closing CTA ── */}
+        <section className="border-t border-border py-20">
+          <div className="mx-auto max-w-2xl px-4 text-center sm:px-6">
+            <h2 className="text-3xl font-bold tracking-tight text-foreground">
+              Ready to explore School Diary?
+            </h2>
+            <p className="mt-3 text-base text-muted-foreground">
+              Sign in with any role portal to test daily diaries, attendance,
+              report cards, and BDT fee management.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+              <Link
+                href="/login"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+              >
+                Go to Sign in <ArrowRight className="h-4 w-4" />
+              </Link>
+              <a
+                href="https://github.com/coderalif/School-Diary"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                View Source Code <ExternalLink className="h-4 w-4" />
+              </a>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* ── Footer ── */}
       <footer className="border-t border-border bg-background">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-7 text-sm text-muted-foreground sm:flex-row sm:px-6">
           <div className="flex items-center gap-2">
-            <div className="flex h-5 w-5 items-center justify-center rounded bg-primary text-primary-foreground">
-              <BookOpen className="h-3 w-3" />
+            <div className="flex h-6 w-6 items-center justify-center rounded bg-primary text-primary-foreground">
+              <BookOpen className="h-3.5 w-3.5" />
             </div>
             <span className="font-semibold text-foreground">School Diary</span>
             <span>· © 2026</span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-5">
             <span className="flex items-center gap-1.5">
-              <Code2 className="h-3.5 w-3.5" />
-              Engineered by{" "}
+              <Code2 className="h-4 w-4" />
+              Built by{" "}
               <a
                 href="https://github.com/coderalif"
                 target="_blank"
@@ -502,17 +402,17 @@ export default function HomePage({
             </span>
             <a
               href="mailto:mdalifhosen876@gmail.com"
-              className="flex items-center gap-1 transition-colors hover:text-foreground"
+              className="flex items-center gap-1.5 transition-colors hover:text-foreground"
             >
-              <Mail className="h-3.5 w-3.5" /> mdalifhosen876@gmail.com
+              <Mail className="h-4 w-4" /> mdalifhosen876@gmail.com
             </a>
             <a
               href="https://github.com/coderalif/School-Diary"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 transition-colors hover:text-foreground"
+              className="flex items-center gap-1.5 transition-colors hover:text-foreground"
             >
-              GitHub <ExternalLink className="h-3 w-3" />
+              GitHub <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
         </div>
