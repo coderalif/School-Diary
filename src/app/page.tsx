@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   Code2,
   GraduationCap,
+  Mail,
   NotebookPen,
   ShieldCheck,
   Sparkles,
@@ -233,14 +234,21 @@ export default function HomePage() {
               · Full-Stack Web Developer
             </span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href="mailto:mdalifhosen876@gmail.com"
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+            >
+              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+              mdalifhosen876@gmail.com
+            </a>
             <a
               href="https://github.com/coderalif"
               target="_blank"
               rel="noopener noreferrer"
               className="transition-colors hover:text-foreground"
             >
-              GitHub Profile
+              GitHub
             </a>
             <a
               href="https://github.com/coderalif/School-Diary"
