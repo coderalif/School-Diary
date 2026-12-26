@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarCheck,
   Code2,
+  ExternalLink,
   GraduationCap,
   Mail,
   NotebookPen,
@@ -217,47 +218,97 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-border bg-card/60">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6">
-          <div className="flex items-center gap-2">
-            <Code2 className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>
-              Engineered by{" "}
-              <a
-                href="https://github.com/coderalif"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-foreground transition-colors hover:text-primary"
-              >
-                Alif (@coderalif)
-              </a>{" "}
-              · Full-Stack Web Developer
-            </span>
+      <footer className="mt-16 border-t border-border bg-card/70">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Brand & Product */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <span className="text-sm font-semibold tracking-tight text-foreground">
+                  School Diary
+                </span>
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  Bangladesh Edition
+                </span>
+              </div>
+              <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
+                Multi-tenant school management, digital student diary, attendance, exams, and BDT billing platform.
+              </p>
+            </div>
+
+            {/* Platform Links */}
+            <div className="space-y-2.5 text-xs">
+              <p className="font-semibold uppercase tracking-wider text-muted-foreground">
+                Platform
+              </p>
+              <ul className="space-y-2 text-muted-foreground">
+                <li>
+                  <Link href="/login" className="transition-colors hover:text-foreground">
+                    Account Login
+                  </Link>
+                </li>
+                <li>
+                  <a href="#portals" className="transition-colors hover:text-foreground">
+                    Role Portals
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/coderalif/School-Diary"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
+                  >
+                    Source Repository
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Developer & Contact */}
+            <div className="space-y-2.5 text-xs">
+              <p className="font-semibold uppercase tracking-wider text-muted-foreground">
+                Developer
+              </p>
+              <div className="rounded-lg border border-border bg-background/60 p-3.5">
+                <div className="flex items-center gap-2">
+                  <Code2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <span className="font-semibold text-foreground">Alif (@coderalif)</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Full-Stack Web Developer
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <a
+                    href="mailto:mdalifhosen876@gmail.com"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-[11px] text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                  >
+                    <Mail className="h-3 w-3" aria-hidden="true" />
+                    mdalifhosen876@gmail.com
+                  </a>
+                  <a
+                    href="https://github.com/coderalif"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 text-[11px] text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                  >
+                    GitHub
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <a
-              href="mailto:mdalifhosen876@gmail.com"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-            >
-              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-              mdalifhosen876@gmail.com
-            </a>
-            <a
-              href="https://github.com/coderalif"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-foreground"
-            >
-              GitHub
-            </a>
-            <a
-              href="https://github.com/coderalif/School-Diary"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-foreground"
-            >
-              Source Code
-            </a>
+
+          <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-border/70 pt-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center">
+            <span>
+              &copy; 2026 School Diary. Engineered by Alif (@coderalif).
+            </span>
+            <span>Region: Bangladesh (Asia/Dhaka • BDT ৳)</span>
           </div>
         </div>
       </footer>
