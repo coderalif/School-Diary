@@ -109,12 +109,12 @@ export default function HomePage() {
               Open Login Portal
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
             </Link>
-            <Link
-              href="/admin"
+            <a
+              href="#portals"
               className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
             >
-              Preview Admin Shell
-            </Link>
+              Explore Role Portals
+            </a>
           </div>
         </section>
 
@@ -141,7 +141,7 @@ export default function HomePage() {
           })}
         </section>
 
-        <section className="mt-14">
+        <section id="portals" className="mt-14 scroll-mt-20">
           <div className="mb-5">
             <h2 className="text-xl font-semibold tracking-tight">Role Portals</h2>
             <p className="mt-1 text-sm text-muted-foreground">
