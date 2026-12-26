@@ -162,14 +162,6 @@ export default function HomePage({
             >
               Portals
             </a>
-            <a
-              href="https://github.com/coderalif/School-Diary"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              GitHub
-            </a>
           </nav>
 
           <div className="flex items-center gap-2.5">
@@ -368,12 +360,10 @@ export default function HomePage({
                 Go to Sign in <ArrowRight className="h-4 w-4" />
               </Link>
               <a
-                href="https://github.com/coderalif/School-Diary"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#portals"
                 className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
               >
-                View Source Code <ExternalLink className="h-4 w-4" />
+                Explore Role Portals
               </a>
             </div>
           </div>
