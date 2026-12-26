@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   CalendarCheck,
+  Code2,
   GraduationCap,
   NotebookPen,
   ShieldCheck,
@@ -214,6 +215,44 @@ export default function HomePage() {
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-border bg-card/60">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6">
+          <div className="flex items-center gap-2">
+            <Code2 className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>
+              Engineered by{" "}
+              <a
+                href="https://github.com/coderalif"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-foreground transition-colors hover:text-primary"
+              >
+                Alif (@coderalif)
+              </a>{" "}
+              · Full-Stack Web Developer
+            </span>
+          </div>
+          <div className="flex items-center gap-4">
+            <a
+              href="https://github.com/coderalif"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-foreground"
+            >
+              GitHub Profile
+            </a>
+            <a
+              href="https://github.com/coderalif/School-Diary"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-foreground"
+            >
+              Source Code
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

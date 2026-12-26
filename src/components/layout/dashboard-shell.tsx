@@ -98,11 +98,22 @@ export function DashboardShell({
 
         {renderNavLinks()}
 
-        <div className="border-t border-border p-4">
+        <div className="space-y-2 border-t border-border p-4">
           <div className="flex items-center justify-between rounded-md bg-secondary/60 px-3 py-2">
             <span className="text-xs font-medium text-muted-foreground">Portal Role</span>
             <Badge variant="default">{roleMeta.shortLabel}</Badge>
           </div>
+          <p className="px-1 text-center text-[11px] text-muted-foreground">
+            Web Developer:{" "}
+            <a
+              href="https://github.com/coderalif"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground transition-colors hover:text-primary"
+            >
+              Alif (@coderalif)
+            </a>
+          </p>
         </div>
       </aside>
 
