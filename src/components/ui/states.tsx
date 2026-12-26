@@ -27,6 +27,17 @@ export function DashboardSkeleton() {
   );
 }
 
+export function TableSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border bg-card p-5 space-y-3" aria-busy="true" aria-label="Loading table">
+      <Skeleton className="h-4 w-48" />
+      {Array.from({ length: rows }).map((_, i) => (
+        <Skeleton key={i} className="h-10 w-full" />
+      ))}
+    </div>
+  );
+}
+
 export function LoadingState({ message = "Loading records..." }: { message?: string }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center">

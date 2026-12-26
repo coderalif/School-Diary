@@ -23,6 +23,7 @@ import { getOptionalSession } from "@/modules/identity/policy";
 import { ROLE_HOME_PATH } from "@/modules/identity/service";
 import { ROLE_METADATA, type UserRole } from "@/types/roles";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { ProductShowcase } from "@/components/home/product-showcase";
 
 /* ─────────────────────────────────────────────────────────
    Product Content
@@ -192,12 +193,12 @@ export default function HomePage({
       <main>
         {/* ── Hero ── */}
         <section className="hero-surface">
-          <div className="mx-auto max-w-4xl px-4 pb-20 pt-20 text-center sm:px-6 lg:pt-28">
+          <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 text-center sm:px-6 lg:pt-24">
             <p className="mb-4 text-sm font-semibold text-primary">
               School Management &amp; Digital Diary
             </p>
 
-            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem] lg:leading-[1.1]">
+            <h1 className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem] lg:leading-[1.1]">
               The everyday workspace for Bangladeshi schools
             </h1>
 
@@ -240,6 +241,8 @@ export default function HomePage({
                 </span>
               ))}
             </div>
+
+            <ProductShowcase />
           </div>
         </section>
 
