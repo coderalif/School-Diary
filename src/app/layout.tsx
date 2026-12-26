@@ -8,19 +8,18 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
-  title: "School Diary — Smart School Management & Digital Diary",
-  description:
-    "Modern, multi-role school management and digital student diary platform built for schools in Bangladesh.",
+  title: "School Diary — Smart School Management",
+  description: "Modern multi-role school management and digital diary platform for schools in Bangladesh.",
+  keywords: ["school management", "digital diary", "Bangladesh", "student", "teacher"],
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
       <body className="min-h-full bg-background text-foreground antialiased">

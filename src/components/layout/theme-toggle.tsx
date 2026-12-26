@@ -3,15 +3,11 @@
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
 
-/**
- * Light/Dark theme toggle using useSyncExternalStore to avoid hydration mismatch
- * without triggering synchronous setState inside useEffect.
- */
-export function ThemeToggle() {
+export function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
   const isMounted = React.useSyncExternalStore(
     emptySubscribe,
@@ -21,23 +17,35 @@ export function ThemeToggle() {
 
   if (!isMounted) {
     return (
-      <Button variant="ghost" size="icon" aria-label="Toggle theme" disabled>
+      <div className={cn(
+        "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground",
+        className
+      )}>
         <Sun className="h-4 w-4" />
-      </Button>
+      </div>
     );
   }
 
   const isDark = resolvedTheme === "dark";
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
+    <button
+      type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      title={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      title={isDark ? "Switch to light" : "Switch to dark"}
+      className={cn(
+        "flex h-9 w-9 items-center justify-center rounded-lg",
+        "text-muted-foreground transition-all duration-150",
+        "hover:bg-secondary hover:text-foreground",
+        "active:scale-95",
+        className
+      )}
     >
-      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-    </Button>
+      {isDark
+        ? <Sun  className="h-4 w-4" />
+        : <Moon className="h-4 w-4" />
+      }
+    </button>
   );
 }

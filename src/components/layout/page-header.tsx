@@ -14,27 +14,16 @@ interface PageHeaderProps {
   actions?: React.ReactNode;
 }
 
-/**
- * Standardized page header with breadcrumb navigation, title, purpose description, and action buttons.
- */
-export function PageHeader({
-  title,
-  description,
-  breadcrumbs,
-  actions,
-}: PageHeaderProps) {
+export function PageHeader({ title, description, breadcrumbs, actions }: PageHeaderProps) {
   return (
-    <div className="mb-6 space-y-3">
+    <div className="mb-8 space-y-3">
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
           {breadcrumbs.map((crumb, index) => (
             <React.Fragment key={`${crumb.label}-${index}`}>
-              {index > 0 && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
+              {index > 0 && <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />}
               {crumb.href ? (
-                <Link
-                  href={crumb.href}
-                  className="transition-colors hover:text-foreground"
-                >
+                <Link href={crumb.href} className="transition-colors hover:text-foreground">
                   {crumb.label}
                 </Link>
               ) : (
@@ -45,14 +34,18 @@ export function PageHeader({
         </nav>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground leading-snug">
             {title}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+          <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+            {description}
+          </p>
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {actions && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+        )}
       </div>
     </div>
   );
