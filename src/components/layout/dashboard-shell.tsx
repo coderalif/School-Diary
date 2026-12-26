@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, BookOpen, LogOut, Menu, User, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ROLE_NAV_ITEMS } from "@/lib/navigation";
+import { ROLE_NAV_ITEMS, type NavItem } from "@/lib/navigation";
 import { ROLE_METADATA, type UserRole } from "@/types/roles";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,55 @@ interface DashboardShellProps {
   avatarUrl?: string;
   schoolName?: string;
   children: React.ReactNode;
+}
+
+function SidebarNavLinks({
+  navItems,
+  pathname,
+  dashboardPath,
+  onNavigate,
+}: {
+  navItems: NavItem[];
+  pathname: string;
+  dashboardPath: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav className="flex-1 space-y-0.5 px-3 py-4" aria-label="Sidebar Navigation">
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const isActive =
+          pathname === item.href ||
+          (item.href !== dashboardPath && pathname.startsWith(`${item.href}/`));
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            className={cn(
+              "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150",
+              isActive
+                ? "nav-active"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+            )}
+          >
+            <div
+              className={cn(
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all duration-150",
+                isActive
+                  ? "bg-primary/15 text-primary"
+                  : "text-muted-foreground group-hover:bg-secondary group-hover:text-foreground"
+              )}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <span className="truncate">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
 }
 
 export function DashboardShell({
@@ -42,41 +91,6 @@ export function DashboardShell({
     }
   };
 
-  const NavLinks = ({ onNavigate }: { onNavigate?: () => void }) => (
-    <nav className="flex-1 space-y-0.5 px-3 py-4" aria-label="Sidebar Navigation">
-      {navItems.map((item) => {
-        const Icon = item.icon;
-        const isActive =
-          pathname === item.href ||
-          (item.href !== roleMeta.dashboardPath && pathname.startsWith(`${item.href}/`));
-
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            className={cn(
-              "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150",
-              isActive
-                ? "nav-active"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            )}
-          >
-            <div className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all duration-150",
-              isActive
-                ? "bg-primary/15 text-primary"
-                : "text-muted-foreground group-hover:bg-secondary group-hover:text-foreground"
-            )}>
-              <Icon className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <span className="truncate">{item.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
-  );
-
   return (
     <div className="flex min-h-screen bg-background">
 
@@ -93,7 +107,11 @@ export function DashboardShell({
           </div>
         </div>
 
-        <NavLinks />
+        <SidebarNavLinks
+          navItems={navItems}
+          pathname={pathname}
+          dashboardPath={roleMeta.dashboardPath}
+        />
 
         {/* Footer */}
         <div className="space-y-2 border-t border-border p-4">
@@ -140,7 +158,12 @@ export function DashboardShell({
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <NavLinks onNavigate={() => setMobileOpen(false)} />
+            <SidebarNavLinks
+              navItems={navItems}
+              pathname={pathname}
+              dashboardPath={roleMeta.dashboardPath}
+              onNavigate={() => setMobileOpen(false)}
+            />
           </aside>
         </div>
       )}
