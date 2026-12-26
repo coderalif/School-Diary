@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, BookOpen, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,9 +11,22 @@ import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useToast } from "@/components/ui/toast";
 
-export default function LoginPage() {
+const DEMO_PORTAL_ACCOUNTS = [
+  { key: "school_admin", label: "School Admin", email: "admin@dhakaideal.edu.bd" },
+  { key: "teacher", label: "Teacher", email: "teacher@dhakaideal.edu.bd" },
+  { key: "accountant", label: "Accountant", email: "accountant@dhakaideal.edu.bd" },
+  { key: "parent", label: "Parent", email: "parent@dhakaideal.edu.bd" },
+  { key: "student", label: "Student", email: "student@dhakaideal.edu.bd" },
+  { key: "super_admin", label: "Super Admin", email: "superadmin@schooldiary.edu.bd" },
+] as const;
+
+function LoginFormContent() {
+  const searchParams = useSearchParams();
+  const portalParam = searchParams.get("portal");
+  const matchedPortal = DEMO_PORTAL_ACCOUNTS.find((p) => p.key === portalParam);
+
   const { toast } = useToast();
-  const [identifier, setIdentifier] = React.useState("");
+  const [identifier, setIdentifier] = React.useState(matchedPortal?.email ?? "");
   const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -87,9 +101,11 @@ export default function LoginPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Account Login</CardTitle>
+              <CardTitle>
+                {matchedPortal ? `${matchedPortal.label} Login` : "Account Login"}
+              </CardTitle>
               <CardDescription>
-                Protected by server-verified sessions and school-level isolation.
+                Each role has its own email and isolated workspace.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -157,10 +173,53 @@ export default function LoginPage() {
                   Sign In
                 </Button>
               </form>
+
+              <div className="mt-5 border-t border-border pt-4">
+                <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Quick-fill demo role email</span>
+                  <span className="font-mono">Pass: DemoPass#2026</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {DEMO_PORTAL_ACCOUNTS.map((account) => {
+                    const isSelected = identifier.trim().toLowerCase() === account.email;
+                    return (
+                      <button
+                        key={account.key}
+                        type="button"
+                        onClick={() => {
+                          setIdentifier(account.email);
+                          setErrorMessage(null);
+                        }}
+                        className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                          isSelected
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-secondary/50 text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                        }`}
+                      >
+                        {account.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-background p-6 text-sm text-muted-foreground">
+          Loading login portal...
+        </div>
+      }
+    >
+      <LoginFormContent />
+    </React.Suspense>
   );
 }
