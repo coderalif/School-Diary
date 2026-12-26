@@ -21,6 +21,7 @@ interface DashboardShellProps {
   role: UserRole;
   userName?: string;
   userEmail?: string;
+  avatarUrl?: string;
   schoolName?: string;
   children: React.ReactNode;
 }
@@ -33,6 +34,7 @@ export function DashboardShell({
   role,
   userName = "Demo User",
   userEmail = "demo@schooldiary.edu.bd",
+  avatarUrl,
   schoolName = "Dhaka Ideal Model School",
   children,
 }: DashboardShellProps) {
@@ -164,14 +166,29 @@ export function DashboardShell({
               <Bell className="h-4 w-4" />
             </Link>
 
-            <div className="ml-1 flex items-center gap-2.5 border-l border-border pl-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <User className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div className="hidden text-left md:block">
-                <p className="text-xs font-semibold leading-none text-foreground">{userName}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{userEmail}</p>
-              </div>
+            <div className="ml-1 flex items-center gap-2 border-l border-border pl-3">
+              <Link
+                href="/profile"
+                title="Profile & Settings"
+                className="flex items-center gap-2.5 rounded-md px-1.5 py-1 transition-colors hover:bg-secondary"
+              >
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarUrl}
+                    alt={userName}
+                    className="h-8 w-8 rounded-full border border-border object-cover"
+                  />
+                ) : (
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <User className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                )}
+                <div className="hidden text-left md:block">
+                  <p className="text-xs font-semibold leading-none text-foreground">{userName}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{userEmail}</p>
+                </div>
+              </Link>
               <button
                 type="button"
                 onClick={handleLogout}

@@ -19,6 +19,7 @@ const PROTECTED_PREFIXES = [
   "/accountant",
   "/parent",
   "/student",
+  "/profile",
 ];
 
 interface RateEntry {

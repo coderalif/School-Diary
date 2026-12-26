@@ -35,6 +35,8 @@ const identityUserSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     name: { type: String, required: true, trim: true },
     nameBn: { type: String, trim: true },
+    avatarUrl: { type: String, trim: true },
+    bio: { type: String, trim: true, maxlength: 240 },
     isActive: { type: Boolean, default: true },
     lastLoginAt: { type: Date },
   },

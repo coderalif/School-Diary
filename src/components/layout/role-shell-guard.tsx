@@ -23,6 +23,7 @@ async function AuthenticatedRoleShell({
       role={uiRole}
       userName={session.name}
       userEmail={session.email ?? session.phone ?? ""}
+      avatarUrl={session.avatarUrl}
     >
       {children}
     </DashboardShell>
