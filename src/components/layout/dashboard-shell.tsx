@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Bell,
   BookOpen,
@@ -37,7 +37,6 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
   const navItems = ROLE_NAV_ITEMS[role];
@@ -48,8 +47,8 @@ export function DashboardShell({
     try {
       await fetch("/api/v1/auth/logout", { method: "POST" });
     } finally {
-      router.push("/login");
-      router.refresh();
+      // why: Full navigation clears cached RSC payloads from the previous role session.
+      window.location.replace("/login");
     }
   };
 

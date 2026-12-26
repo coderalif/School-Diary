@@ -153,7 +153,7 @@ export default function HomePage() {
             {ACTIVE_V1_ROLES.map((roleKey) => {
               const meta = ROLE_METADATA[roleKey];
               return (
-                <Link key={roleKey} href={meta.dashboardPath} className="group">
+                <Link key={roleKey} href={`/login?portal=${roleKey}`} className="group">
                   <Card className="h-full card-interactive group-hover:border-primary/50 group-hover:shadow-md">
                     <CardHeader className="p-4">
                       <CardTitle className="flex items-center justify-between text-sm">
