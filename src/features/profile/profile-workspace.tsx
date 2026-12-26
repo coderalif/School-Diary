@@ -8,7 +8,9 @@ import {
   EyeOff,
   KeyRound,
   Mail,
+  Pencil,
   Phone,
+  RotateCw,
   ShieldCheck,
   Trash2,
   User,
@@ -40,10 +42,9 @@ interface ProfileData {
 }
 
 /**
- * Center-crops and compresses a selected image file into a 256x256 JPEG data URL
- * so profile photos stay lightweight and load reliably without external storage keys.
+ * Validates and reads an image file into a data URL for interactive cropping/editing.
  */
-async function processAvatarFile(file: File): Promise<string> {
+async function readAvatarFileAsDataUrl(file: File): Promise<string> {
   if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
     throw new Error("Please select a JPG, PNG, or WebP image.");
   }
@@ -51,18 +52,26 @@ async function processAvatarFile(file: File): Promise<string> {
     throw new Error("Image file must be 5 MB or smaller.");
   }
 
-  const dataUrl = await new Promise<string>((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(new Error("Could not read image file."));
     reader.readAsDataURL(file);
   });
+}
 
+/**
+ * Renders the edited profile photo (zoom, pan, rotation) into a crisp 256x256 JPEG data URL.
+ */
+async function renderEditedAvatar(
+  sourceUrl: string,
+  options: { zoom: number; offsetX: number; offsetY: number; rotationDeg: number }
+): Promise<string> {
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error("Invalid image file."));
-    image.src = dataUrl;
+    image.src = sourceUrl;
   });
 
   const size = 256;
@@ -74,10 +83,17 @@ async function processAvatarFile(file: File): Promise<string> {
     throw new Error("Canvas image processing is unavailable in this browser.");
   }
 
-  const minSide = Math.min(img.width, img.height);
-  const sx = (img.width - minSide) / 2;
-  const sy = (img.height - minSide) / 2;
-  ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+  const baseScale = Math.max(size / img.width, size / img.height);
+  const drawScale = baseScale * options.zoom;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, size, size);
+  ctx.save();
+  ctx.translate(size / 2 + options.offsetX, size / 2 + options.offsetY);
+  ctx.rotate((options.rotationDeg * Math.PI) / 180);
+  ctx.scale(drawScale, drawScale);
+  ctx.drawImage(img, -img.width / 2, -img.height / 2);
+  ctx.restore();
 
   return canvas.toDataURL("image/jpeg", 0.85);
 }
@@ -96,6 +112,12 @@ export function ProfileWorkspace({ dashboardHref }: { dashboardHref: string }) {
   const [phone, setPhone] = React.useState("");
   const [bio, setBio] = React.useState("");
   const [avatarUrl, setAvatarUrl] = React.useState("");
+  const [editorSourceUrl, setEditorSourceUrl] = React.useState<string | null>(null);
+  const [zoom, setZoom] = React.useState(1);
+  const [offsetX, setOffsetX] = React.useState(0);
+  const [offsetY, setOffsetY] = React.useState(0);
+  const [rotationDeg, setRotationDeg] = React.useState(0);
+  const [isApplyingPhoto, setIsApplyingPhoto] = React.useState(false);
   const [isSavingProfile, setIsSavingProfile] = React.useState(false);
 
   const [currentPassword, setCurrentPassword] = React.useState("");
@@ -157,25 +179,79 @@ export function ProfileWorkspace({ dashboardHref }: { dashboardHref: string }) {
     };
   }, [applyProfileState, loadProfile]);
 
+  const openPhotoEditor = React.useCallback((source: string) => {
+    setEditorSourceUrl(source);
+    setZoom(1);
+    setOffsetX(0);
+    setOffsetY(0);
+    setRotationDeg(0);
+  }, []);
+
   const handlePhotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
 
     try {
-      const compressed = await processAvatarFile(file);
-      setAvatarUrl(compressed);
-      toast({
-        type: "success",
-        title: "Photo ready",
-        description: "Click Save Profile to apply your new photo.",
-      });
+      const rawUrl = await readAvatarFileAsDataUrl(file);
+      openPhotoEditor(rawUrl);
     } catch (err) {
       toast({
         type: "error",
         title: "Photo upload failed",
         description: err instanceof Error ? err.message : "Unable to process image.",
       });
+    }
+  };
+
+  const handleApplyEditedPhoto = async () => {
+    if (!editorSourceUrl) return;
+    setIsApplyingPhoto(true);
+    try {
+      const editedAvatar = await renderEditedAvatar(editorSourceUrl, {
+        zoom,
+        offsetX,
+        offsetY,
+        rotationDeg,
+      });
+      setAvatarUrl(editedAvatar);
+
+      const res = await fetch("/api/v1/auth/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name || profile?.name || "",
+          nameBn,
+          phone,
+          bio,
+          avatarUrl: editedAvatar,
+        }),
+      });
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: Partial<ProfileData>;
+        error?: { message: string };
+      };
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error?.message ?? "Unable to save edited photo.");
+      }
+
+      setProfile((prev) => (prev ? { ...prev, ...json.data } : prev));
+      setEditorSourceUrl(null);
+      toast({
+        type: "success",
+        title: "Profile photo saved",
+        description: "Your edited profile picture is now live.",
+      });
+      router.refresh();
+    } catch (err) {
+      toast({
+        type: "error",
+        title: "Photo save failed",
+        description: err instanceof Error ? err.message : "Unable to save photo.",
+      });
+    } finally {
+      setIsApplyingPhoto(false);
     }
   };
 
@@ -285,17 +361,158 @@ export function ProfileWorkspace({ dashboardHref }: { dashboardHref: string }) {
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="flex flex-col items-center text-center">
-                {avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={avatarUrl}
-                    alt={name || profile.name}
-                    className="h-24 w-24 rounded-full border-2 border-primary/20 object-cover shadow-xs"
-                  />
-                ) : (
-                  <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-border bg-primary/10 text-primary">
-                    <User className="h-10 w-10" aria-hidden="true" />
+                {editorSourceUrl ? (
+                  <div className="w-full space-y-3 rounded-lg border border-border bg-secondary/30 p-3 text-left">
+                    <div className="flex justify-center">
+                      <div className="relative h-28 w-28 overflow-hidden rounded-full border-2 border-primary/40 bg-card shadow-xs">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={editorSourceUrl}
+                          alt="Photo preview"
+                          className="h-full w-full object-cover"
+                          style={{
+                            transform: `translate(${offsetX * 0.44}px, ${offsetY * 0.44}px) rotate(${rotationDeg}deg) scale(${zoom})`,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 text-xs">
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">Zoom</span>
+                        <input
+                          type="range"
+                          min={1}
+                          max={2.5}
+                          step={0.05}
+                          value={zoom}
+                          onChange={(e) => setZoom(Number(e.target.value))}
+                          className="w-36 accent-primary"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">Horizontal</span>
+                        <input
+                          type="range"
+                          min={-80}
+                          max={80}
+                          step={2}
+                          value={offsetX}
+                          onChange={(e) => setOffsetX(Number(e.target.value))}
+                          className="w-36 accent-primary"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">Vertical</span>
+                        <input
+                          type="range"
+                          min={-80}
+                          max={80}
+                          step={2}
+                          value={offsetY}
+                          onChange={(e) => setOffsetY(Number(e.target.value))}
+                          className="w-36 accent-primary"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap justify-between gap-2 pt-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setRotationDeg((deg) => (deg + 90) % 360)}
+                      >
+                        <RotateCw className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                        Rotate
+                      </Button>
+                      <div className="flex gap-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setEditorSourceUrl(null)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          isLoading={isApplyingPhoto}
+                          onClick={handleApplyEditedPhoto}
+                        >
+                          Apply &amp; Save
+                        </Button>
+                      </div>
+                    </div>
                   </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        avatarUrl
+                          ? openPhotoEditor(avatarUrl)
+                          : fileInputRef.current?.click()
+                      }
+                      className="group relative rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+                      title={avatarUrl ? "Edit profile photo" : "Upload profile photo"}
+                    >
+                      {avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={avatarUrl}
+                          alt={name || profile.name}
+                          className="h-24 w-24 rounded-full border-2 border-primary/20 object-cover shadow-xs"
+                        />
+                      ) : (
+                        <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-border bg-primary/10 text-primary">
+                          <User className="h-10 w-10" aria-hidden="true" />
+                        </div>
+                      )}
+                      <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-xs transition-colors group-hover:border-primary group-hover:text-primary">
+                        {avatarUrl ? (
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </span>
+                    </button>
+
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <Camera className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        {avatarUrl ? "Change Photo" : "Upload Photo"}
+                      </Button>
+                      {avatarUrl && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openPhotoEditor(avatarUrl)}
+                          >
+                            <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setAvatarUrl("")}
+                          >
+                            <Trash2 className="mr-1.5 h-3.5 w-3.5 text-destructive" aria-hidden="true" />
+                            Remove
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </>
                 )}
 
                 <input
@@ -306,30 +523,8 @@ export function ProfileWorkspace({ dashboardHref }: { dashboardHref: string }) {
                   onChange={handlePhotoChange}
                 />
 
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <Camera className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                    Upload Photo
-                  </Button>
-                  {avatarUrl && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setAvatarUrl("")}
-                    >
-                      <Trash2 className="mr-1.5 h-3.5 w-3.5 text-destructive" aria-hidden="true" />
-                      Remove
-                    </Button>
-                  )}
-                </div>
                 <p className="mt-2 text-[11px] text-muted-foreground">
-                  JPG, PNG, or WebP • Auto-cropped to 256×256
+                  JPG, PNG, or WebP • Zoom, pan &amp; rotate supported
                 </p>
               </div>
 
