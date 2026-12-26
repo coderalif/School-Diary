@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarCheck,
   Code2,
+  ExternalLink,
   GraduationCap,
   Mail,
   NotebookPen,
@@ -218,46 +219,58 @@ export default function HomePage() {
       </main>
 
       <footer className="mt-14 border-t border-border bg-card/60">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6">
-          <div className="flex items-center gap-2">
-            <Code2 className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>
-              Engineered by{" "}
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-7 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              </div>
+              <span className="text-sm font-semibold text-foreground">School Diary</span>
+              <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium">
+                Bangladesh Edition
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-[11px]">
+              <span>&copy; 2026 School Diary</span>
+              <span>&middot;</span>
+              <a
+                href="https://github.com/coderalif/School-Diary"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
+              >
+                Source Code
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+
+          <div className="w-full rounded-lg border border-border bg-background/70 px-4 py-3 sm:w-auto">
+            <div className="flex items-center gap-2">
+              <Code2 className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span className="font-semibold text-foreground">Alif (@coderalif)</span>
+              <span className="text-[11px] text-muted-foreground">
+                &middot; Full-Stack Web Developer
+              </span>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <a
+                href="mailto:mdalifhosen876@gmail.com"
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-[11px] text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+              >
+                <Mail className="h-3 w-3" aria-hidden="true" />
+                mdalifhosen876@gmail.com
+              </a>
               <a
                 href="https://github.com/coderalif"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-semibold text-foreground transition-colors hover:text-primary"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 text-[11px] text-foreground transition-colors hover:border-primary/50 hover:text-primary"
               >
-                Alif (@coderalif)
-              </a>{" "}
-              &middot; Full-Stack Web Developer
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <a
-              href="mailto:mdalifhosen876@gmail.com"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-            >
-              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-              mdalifhosen876@gmail.com
-            </a>
-            <a
-              href="https://github.com/coderalif"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-foreground"
-            >
-              GitHub
-            </a>
-            <a
-              href="https://github.com/coderalif/School-Diary"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-foreground"
-            >
-              Source Code
-            </a>
+                GitHub
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
       </footer>
