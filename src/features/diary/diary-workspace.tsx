@@ -12,11 +12,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
+import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 
 interface DiaryEntryItem {
   _id: string; dateKey: string; title: string;
+  classId?: string; sectionId?: string; subjectId?: string;
   classwork?: string; homework?: string; lessonNotes?: string; dueDate?: string;
 }
 interface RefOption { _id: string; name: string; classId?: string; }
@@ -100,6 +101,10 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
     finally { setIsSaving(false); }
   };
 
+  const classNameById   = React.useMemo(() => new Map(classes.map((c) => [c._id, c.name])), [classes]);
+  const sectionNameById = React.useMemo(() => new Map(sections.map((s) => [s._id, s.name])), [sections]);
+  const subjectNameById = React.useMemo(() => new Map(subjects.map((s) => [s._id, s.name])), [subjects]);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -110,44 +115,57 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
         ) : undefined}
       />
 
-      {isLoading ? <LoadingState message="Loading digital diary..." /> : error ? <ErrorState message={error} onRetry={reload} /> : entries.length === 0 ? (
+      {isLoading ? <TableSkeleton /> : error ? <ErrorState message={error} onRetry={reload} /> : entries.length === 0 ? (
         <EmptyState title="No diary entries yet" description="Published classwork and homework entries will appear here." icon={<NotebookPen className="h-6 w-6" />} />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {entries.map((entry, i) => (
-            <Card key={entry._id} className={`animate-fade-up stagger-${Math.min(i + 1, 4)} card-interactive hover:border-primary/30`}>
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1.5">
-                    <Badge variant="outline">{formatDateBD(entry.dateKey)}</Badge>
-                    <CardTitle className="text-base leading-snug">{entry.title}</CardTitle>
-                    {entry.dueDate && (
-                      <CardDescription>Due: {formatDateBD(entry.dueDate)}</CardDescription>
+          {entries.map((entry) => {
+            const subjectLabel = entry.subjectId ? subjectNameById.get(entry.subjectId) : undefined;
+            const classLabel   = entry.classId ? classNameById.get(entry.classId) : undefined;
+            const sectionLabel = entry.sectionId ? sectionNameById.get(entry.sectionId) : undefined;
+            return (
+              <Card key={entry._id} className="card-interactive hover:border-primary/30">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant="outline" className="tabular-nums">{formatDateBD(entry.dateKey)}</Badge>
+                        {subjectLabel && <Badge variant="default">{subjectLabel}</Badge>}
+                        {classLabel && (
+                          <Badge variant="secondary">
+                            {classLabel}{sectionLabel ? ` · ${sectionLabel}` : ""}
+                          </Badge>
+                        )}
+                      </div>
+                      <CardTitle className="text-base leading-snug">{entry.title}</CardTitle>
+                      {entry.dueDate && (
+                        <CardDescription className="tabular-nums">Due: {formatDateBD(entry.dueDate)}</CardDescription>
+                      )}
+                    </div>
+                    {canPublish && (
+                      <Button size="icon" variant="ghost" aria-label="Delete diary entry" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => setDeleteId(entry._id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     )}
                   </div>
-                  {canPublish && (
-                    <Button size="icon" variant="ghost" aria-label="Delete diary entry" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => setDeleteId(entry._id)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                  {entry.classwork && (
+                    <div className="rounded-xl bg-secondary/50 px-4 py-3">
+                      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Classwork</p>
+                      <p className="whitespace-pre-wrap leading-relaxed">{entry.classwork}</p>
+                    </div>
                   )}
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                {entry.classwork && (
-                  <div className="rounded-xl bg-secondary/50 px-4 py-3">
-                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Classwork</p>
-                    <p className="whitespace-pre-wrap leading-relaxed">{entry.classwork}</p>
-                  </div>
-                )}
-                {entry.homework && (
-                  <div className="rounded-xl bg-primary/5 px-4 py-3 border border-primary/15">
-                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary/70">Homework</p>
-                    <p className="whitespace-pre-wrap leading-relaxed">{entry.homework}</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+                  {entry.homework && (
+                    <div className="rounded-xl bg-primary/5 px-4 py-3 border border-primary/15">
+                      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary/70">Homework</p>
+                      <p className="whitespace-pre-wrap leading-relaxed">{entry.homework}</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 
