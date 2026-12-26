@@ -19,11 +19,23 @@ interface ToastContextValue {
 
 const ToastContext = React.createContext<ToastContextValue | null>(null);
 
+const ICONS = {
+  success: <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />,
+  error:   <AlertCircle  className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />,
+  info:    <Info         className="mt-0.5 h-4 w-4 shrink-0 text-primary" />,
+};
+
+const STYLES = {
+  success: "border-emerald-200/70 bg-white dark:bg-card dark:border-emerald-900/50",
+  error:   "border-red-200/70 bg-white dark:bg-card dark:border-red-900/50",
+  info:    "border-primary/20 bg-white dark:bg-card dark:border-primary/20",
+};
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<ToastItem[]>([]);
 
   const removeToast = React.useCallback((id: string) => {
-    setToasts((prev) => prev.filter((item) => item.id !== id));
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const toast = React.useCallback(
@@ -39,40 +51,31 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={{ toast }}>
       {children}
       <div
-        className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+        className="fixed bottom-5 right-5 z-50 flex w-full max-w-[360px] flex-col gap-2.5"
         aria-live="polite"
       >
         {toasts.map((item) => (
           <div
             key={item.id}
             className={cn(
-              "flex items-start gap-3 rounded-lg border bg-card p-4 shadow-md",
-              item.type === "error" && "border-destructive/40",
-              item.type === "success" && "border-emerald-500/40"
+              "animate-fade-up flex items-start gap-3 rounded-2xl border p-4 shadow-lg backdrop-blur-sm",
+              STYLES[item.type]
             )}
           >
-            {item.type === "success" && (
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            )}
-            {item.type === "error" && (
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-            )}
-            {item.type === "info" && (
-              <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-            )}
-            <div className="flex-1 text-sm">
-              <p className="font-medium text-foreground">{item.title}</p>
+            {ICONS[item.type]}
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground leading-snug">{item.title}</p>
               {item.description && (
-                <p className="mt-0.5 text-muted-foreground">{item.description}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">{item.description}</p>
               )}
             </div>
             <button
               type="button"
               onClick={() => removeToast(item.id)}
-              className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
-              aria-label="Dismiss notification"
+              className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+              aria-label="Dismiss"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
         ))}
@@ -83,8 +86,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
 export function useToast() {
   const context = React.useContext(ToastContext);
-  if (!context) {
-    throw new Error("useToast must be used within a ToastProvider");
-  }
+  if (!context) throw new Error("useToast must be used within a ToastProvider");
   return context;
 }

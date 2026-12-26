@@ -46,6 +46,13 @@ const STATUS_VARIANTS: Record<
   EXCUSED: "secondary",
 };
 
+const STATUS_STYLES: Record<AttendanceStatus, string> = {
+  PRESENT: "border-success/40 bg-success/10 text-success hover:bg-success/20",
+  ABSENT: "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20",
+  LATE: "border-warning/40 bg-warning/10 text-warning hover:bg-warning/20",
+  EXCUSED: "border-border bg-secondary/60 text-muted-foreground hover:bg-secondary",
+};
+
 export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) {
   const { toast } = useToast();
   const [sessions, setSessions] = React.useState<RefItem[]>([]);
@@ -211,9 +218,9 @@ export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) 
       />
 
       {canMark && (
-        <Card>
-          <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="space-y-1">
+        <Card className="shadow-sm">
+          <CardContent className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="space-y-1.5">
               <Label>Session</Label>
               <Select value={sessionId} onChange={(e) => setSessionId(e.target.value)}>
                 <option value="">Select Session</option>
@@ -224,7 +231,7 @@ export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) 
                 ))}
               </Select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label>Class</Label>
               <Select value={classId} onChange={(e) => setClassId(e.target.value)}>
                 <option value="">Select Class</option>
@@ -235,7 +242,7 @@ export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) 
                 ))}
               </Select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label>Section</Label>
               <Select value={sectionId} onChange={(e) => setSectionId(e.target.value)}>
                 <option value="">Select Section</option>
@@ -248,7 +255,7 @@ export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) 
                   ))}
               </Select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label>Date (Asia/Dhaka)</Label>
               <Input
                 type="date"
@@ -282,19 +289,22 @@ export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) 
             description="Choose a class and section above and click Load Grid to mark attendance."
           />
         ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>Class Attendance Grid ({students.length} students)</CardTitle>
+          <Card className="overflow-hidden shadow-sm">
+            <CardHeader className="border-b border-border bg-secondary/30 px-5 py-4">
+              <CardTitle className="text-base">
+                Class Attendance Grid — {students.length} students
+              </CardTitle>
               <CardDescription>Date: {formatDateBD(dateKey)}</CardDescription>
             </CardHeader>
             <CardContent className="divide-y divide-border p-0">
-              {students.map((student) => (
+              {students.map((student, i) => (
                 <div
                   key={student._id}
-                  className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-secondary/20 sm:flex-row sm:items-center sm:justify-between"
+                  style={{ animationDelay: `${i * 30}ms` }}
                 >
                   <div>
-                    <p className="font-medium">
+                    <p className="font-semibold">
                       Roll {student.currentEnrollment?.rollNo ?? "—"} — {student.name}
                     </p>
                     <p className="text-xs text-muted-foreground">{student.studentId}</p>
@@ -302,19 +312,22 @@ export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) 
                   <div className="flex flex-wrap gap-1.5">
                     {(["PRESENT", "ABSENT", "LATE", "EXCUSED"] as AttendanceStatus[]).map(
                       (status) => {
-                        const active = marks[student._id] === status;
+                        const isActive = marks[student._id] === status;
                         return (
-                          <Button
+                          <button
                             key={status}
                             type="button"
-                            size="sm"
-                            variant={active ? "default" : "outline"}
                             onClick={() =>
                               setMarks((prev) => ({ ...prev, [student._id]: status }))
                             }
+                            className={`rounded-xl border px-3 py-1 text-xs font-semibold transition-all duration-150 ${
+                              isActive
+                                ? STATUS_STYLES[status] + " ring-2 ring-offset-1 ring-current/30"
+                                : "border-border bg-card text-muted-foreground hover:bg-secondary"
+                            }`}
                           >
                             {status}
-                          </Button>
+                          </button>
                         );
                       }
                     )}
@@ -330,14 +343,14 @@ export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) 
           description="Daily attendance marked by your teachers will appear here."
         />
       ) : (
-        <Card>
+        <Card className="overflow-hidden shadow-sm">
           <CardContent className="divide-y divide-border p-0">
             {records.map((rec) => (
               <div
                 key={rec._id}
-                className="flex items-center justify-between px-5 py-3.5 text-sm"
+                className="flex items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-secondary/20"
               >
-                <span>{formatDateBD(rec.dateKey)}</span>
+                <span className="font-medium">{formatDateBD(rec.dateKey)}</span>
                 <Badge variant={STATUS_VARIANTS[rec.status]}>{rec.status}</Badge>
               </div>
             ))}

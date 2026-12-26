@@ -4,137 +4,86 @@ import * as React from "react";
 import { Sparkles } from "lucide-react";
 import { toDhakaDateKey } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
-import {
-  AgentResultCard,
-  type AgentResultPayload,
-} from "@/features/ai/agent-result-card";
+import { AgentResultCard, type AgentResultPayload } from "@/features/ai/agent-result-card";
 
-interface RefOption {
-  _id: string;
-  name: string;
-  classId?: string;
-}
+interface RefOption { _id: string; name: string; classId?: string; }
 
 export function TeacherBriefPanel() {
   const { toast } = useToast();
-  const [classes, setClasses] = React.useState<RefOption[]>([]);
-  const [sections, setSections] = React.useState<RefOption[]>([]);
-  const [classId, setClassId] = React.useState("");
+  const [classes,   setClasses]   = React.useState<RefOption[]>([]);
+  const [sections,  setSections]  = React.useState<RefOption[]>([]);
+  const [classId,   setClassId]   = React.useState("");
   const [sectionId, setSectionId] = React.useState("");
-  const [dateKey, setDateKey] = React.useState(() => toDhakaDateKey());
-
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-  const [result, setResult] = React.useState<AgentResultPayload | null>(null);
+  const [dateKey,   setDateKey]   = React.useState(() => toDhakaDateKey());
+  const [busy,      setBusy]      = React.useState(false);
+  const [error,     setError]     = React.useState<string | null>(null);
+  const [result,    setResult]    = React.useState<AgentResultPayload | null>(null);
 
   React.useEffect(() => {
     let active = true;
     Promise.all([
       fetch("/api/v1/academics/classes").then((r) => r.json()),
       fetch("/api/v1/academics/sections").then((r) => r.json()),
-    ])
-      .then(([cJson, sJson]) => {
-        if (!active) return;
-        setClasses(cJson.data ?? []);
-        setSections(sJson.data ?? []);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
+    ]).then(([cJson, sJson]) => {
+      if (!active) return;
+      setClasses(cJson.data ?? []);
+      setSections(sJson.data ?? []);
+    }).catch(() => {});
+    return () => { active = false; };
   }, []);
 
   const handleGenerate = async () => {
-    if (!classId || !sectionId) {
-      toast({ type: "error", title: "Select a class and section first" });
-      return;
-    }
-    setBusy(true);
-    setError(null);
+    if (!classId || !sectionId) { toast({ type: "error", title: "Select a class and section first" }); return; }
+    setBusy(true); setError(null);
     try {
-      const res = await fetch("/api/v1/agents/classroom-brief", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ classId, sectionId, dateKey }),
-      });
+      const res  = await fetch("/api/v1/agents/classroom-brief", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ classId, sectionId, dateKey }) });
       const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(
-          res.status === 429
-            ? "Daily AI demo quota reached."
-            : json.error?.message ?? "Could not generate brief."
-        );
-      }
+      if (!res.ok || !json.success) throw new Error(res.status === 429 ? "Daily AI demo quota reached." : json.error?.message ?? "Could not generate brief.");
       setResult(json.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to generate brief.");
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   };
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-            AI Classroom Brief Assistant
-          </CardTitle>
-          <CardDescription>
-            Summarizes attendance counts, diary topics, and missing subject entries for your assigned class.
-          </CardDescription>
+      <Card className="border-primary/20">
+        <CardHeader className="pb-4">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <CardTitle className="text-base">AI Classroom Brief Assistant</CardTitle>
+              <CardDescription className="mt-0.5 text-xs">
+                Summarizes attendance counts, diary topics, and missing subject entries for your assigned class.
+              </CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-4">
-          <Select
-            value={classId}
-            onChange={(e) => {
-              setClassId(e.target.value);
-              setSectionId("");
-            }}
-            aria-label="Select class"
-          >
+          <Select value={classId} onChange={(e) => { setClassId(e.target.value); setSectionId(""); }} aria-label="Select class">
             <option value="">Select Class</option>
-            {classes.map((c) => (
-              <option key={c._id} value={c._id}>
-                {c.name}
-              </option>
-            ))}
+            {classes.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
           </Select>
-          <Select
-            value={sectionId}
-            onChange={(e) => setSectionId(e.target.value)}
-            aria-label="Select section"
-          >
+          <Select value={sectionId} onChange={(e) => setSectionId(e.target.value)} aria-label="Select section">
             <option value="">Select Section</option>
-            {sections
-              .filter((s) => !classId || s.classId === classId)
-              .map((s) => (
-                <option key={s._id} value={s._id}>
-                  {s.name}
-                </option>
-              ))}
+            {sections.filter((s) => !classId || s.classId === classId).map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
           </Select>
-          <Input
-            type="date"
-            value={dateKey}
-            onChange={(e) => setDateKey(e.target.value)}
-            aria-label="Select date"
-          />
+          <Input type="date" value={dateKey} onChange={(e) => setDateKey(e.target.value)} aria-label="Select date" />
           <Button type="button" onClick={handleGenerate} isLoading={busy}>
             <Sparkles className="h-4 w-4" />
-            Generate Daily Brief
+            Generate Brief
           </Button>
         </CardContent>
       </Card>
 
-      {error && <ErrorState message={error} onRetry={handleGenerate} />}
-
+      {error  && <ErrorState message={error} onRetry={handleGenerate} />}
       {result && (
         <AgentResultCard
           title="Classroom Daily Brief"

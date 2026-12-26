@@ -31,25 +31,14 @@ interface DataTableProps<T> {
   onPageChange?: (page: number) => void;
 }
 
-/**
- * Reusable SaaS DataTable supporting search, custom filters, pagination, and explicit loading/empty/error states.
- */
 export function DataTable<T>({
-  data,
-  columns,
-  getRowKey,
-  isLoading = false,
-  error = null,
-  onRetry,
-  searchValue,
-  onSearchChange,
-  searchPlaceholder = "Search records...",
+  data, columns, getRowKey,
+  isLoading = false, error = null, onRetry,
+  searchValue, onSearchChange, searchPlaceholder = "Search records...",
   filterSlot,
   emptyTitle = "No records found",
-  emptyDescription = "Try adjusting your search or filters, or create a new record.",
-  page = 1,
-  totalPages = 1,
-  onPageChange,
+  emptyDescription = "Try adjusting your search or filters.",
+  page = 1, totalPages = 1, onPageChange,
 }: DataTableProps<T>) {
   return (
     <div className="space-y-4">
@@ -78,13 +67,16 @@ export function DataTable<T>({
       ) : data.length === 0 ? (
         <EmptyState title={emptyTitle} description={emptyDescription} />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-border bg-secondary/50 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <thead className="border-b border-border bg-secondary/60">
                 <tr>
                   {columns.map((col) => (
-                    <th key={col.key} className={`px-4 py-3 ${col.className ?? ""}`}>
+                    <th
+                      key={col.key}
+                      className={`px-5 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground ${col.className ?? ""}`}
+                    >
                       {col.header}
                     </th>
                   ))}
@@ -94,10 +86,10 @@ export function DataTable<T>({
                 {data.map((row) => (
                   <tr
                     key={getRowKey(row)}
-                    className="transition-colors hover:bg-secondary/40"
+                    className="transition-colors duration-100 hover:bg-secondary/40"
                   >
                     {columns.map((col) => (
-                      <td key={col.key} className={`px-4 py-3.5 ${col.className ?? ""}`}>
+                      <td key={col.key} className={`px-5 py-4 ${col.className ?? ""}`}>
                         {col.cell(row)}
                       </td>
                     ))}
@@ -108,26 +100,17 @@ export function DataTable<T>({
           </div>
 
           {totalPages > 1 && onPageChange && (
-            <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
-              <span className="text-muted-foreground">
-                Page {page} of {totalPages}
+            <div className="flex items-center justify-between border-t border-border bg-secondary/30 px-5 py-3">
+              <span className="text-xs text-muted-foreground">
+                Page <span className="font-medium text-foreground">{page}</span> of{" "}
+                <span className="font-medium text-foreground">{totalPages}</span>
               </span>
               <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onPageChange(page - 1)}
-                  disabled={page <= 1}
-                >
+                <Button variant="outline" size="sm" onClick={() => onPageChange(page - 1)} disabled={page <= 1}>
                   <ChevronLeft className="h-4 w-4" />
                   Previous
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onPageChange(page + 1)}
-                  disabled={page >= totalPages}
-                >
+                <Button variant="outline" size="sm" onClick={() => onPageChange(page + 1)} disabled={page >= totalPages}>
                   Next
                   <ChevronRight className="h-4 w-4" />
                 </Button>

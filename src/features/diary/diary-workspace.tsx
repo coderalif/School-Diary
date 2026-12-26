@@ -207,15 +207,21 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {entries.map((entry) => (
-            <Card key={entry._id}>
+          {entries.map((entry, i) => (
+            <Card
+              key={entry._id}
+              className="card-interactive hover:border-primary/30 animate-fade-up"
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <Badge variant="outline">{formatDateBD(entry.dateKey)}</Badge>
-                    <CardTitle className="mt-2">{entry.title}</CardTitle>
+                  <div className="min-w-0 flex-1">
+                    <Badge variant="outline" className="font-mono text-xs">
+                      {formatDateBD(entry.dateKey)}
+                    </Badge>
+                    <CardTitle className="mt-2 text-base leading-snug">{entry.title}</CardTitle>
                     {entry.dueDate && (
-                      <CardDescription className="mt-0.5">
+                      <CardDescription className="mt-1 font-medium text-warning">
                         Due: {formatDateBD(entry.dueDate)}
                       </CardDescription>
                     )}
@@ -225,28 +231,29 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
                       size="icon"
                       variant="ghost"
                       aria-label="Delete diary entry"
+                      className="shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() => setDeleteId(entry._id)}
                     >
-                      <Trash2 className="h-4 w-4 text-destructive" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
                 </div>
               </CardHeader>
-              <CardContent className="space-y-2 text-sm">
+              <CardContent className="space-y-3 text-sm">
                 {entry.classwork && (
-                  <div>
-                    <p className="text-xs font-semibold uppercase text-muted-foreground">
+                  <div className="rounded-xl bg-secondary/50 p-3">
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                       Classwork
                     </p>
-                    <p className="mt-0.5 whitespace-pre-wrap">{entry.classwork}</p>
+                    <p className="whitespace-pre-wrap leading-relaxed">{entry.classwork}</p>
                   </div>
                 )}
                 {entry.homework && (
-                  <div>
-                    <p className="text-xs font-semibold uppercase text-muted-foreground">
+                  <div className="rounded-xl bg-primary/5 p-3">
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-primary/70">
                       Homework
                     </p>
-                    <p className="mt-0.5 whitespace-pre-wrap">{entry.homework}</p>
+                    <p className="whitespace-pre-wrap leading-relaxed">{entry.homework}</p>
                   </div>
                 )}
               </CardContent>
@@ -260,63 +267,75 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
         onClose={() => setCreateOpen(false)}
         title="Publish Digital Diary Entry"
       >
-        <form onSubmit={handlePublish} className="space-y-3">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Select
-              value={form.sessionId}
-              onChange={(e) => setForm({ ...form, sessionId: e.target.value })}
-              required
-            >
-              <option value="">Select Session</option>
-              {sessions.map((s) => (
-                <option key={s._id} value={s._id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-            <Select
-              value={form.classId}
-              onChange={(e) => setForm({ ...form, classId: e.target.value })}
-              required
-            >
-              <option value="">Select Class</option>
-              {classes.map((c) => (
-                <option key={c._id} value={c._id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-            <Select
-              value={form.sectionId}
-              onChange={(e) => setForm({ ...form, sectionId: e.target.value })}
-              required
-            >
-              <option value="">Select Section</option>
-              {sections
-                .filter((sec) => !form.classId || sec.classId === form.classId)
-                .map((sec) => (
-                  <option key={sec._id} value={sec._id}>
-                    {sec.name}
+        <form onSubmit={handlePublish} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Session</Label>
+              <Select
+                value={form.sessionId}
+                onChange={(e) => setForm({ ...form, sessionId: e.target.value })}
+                required
+              >
+                <option value="">Select Session</option>
+                {sessions.map((s) => (
+                  <option key={s._id} value={s._id}>
+                    {s.name}
                   </option>
                 ))}
-            </Select>
-            <Select
-              value={form.subjectId}
-              onChange={(e) => setForm({ ...form, subjectId: e.target.value })}
-              required
-            >
-              <option value="">Select Subject</option>
-              {subjects
-                .filter((sub) => !form.classId || sub.classId === form.classId)
-                .map((sub) => (
-                  <option key={sub._id} value={sub._id}>
-                    {sub.name}
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Class</Label>
+              <Select
+                value={form.classId}
+                onChange={(e) => setForm({ ...form, classId: e.target.value })}
+                required
+              >
+                <option value="">Select Class</option>
+                {classes.map((c) => (
+                  <option key={c._id} value={c._id}>
+                    {c.name}
                   </option>
                 ))}
-            </Select>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Section</Label>
+              <Select
+                value={form.sectionId}
+                onChange={(e) => setForm({ ...form, sectionId: e.target.value })}
+                required
+              >
+                <option value="">Select Section</option>
+                {sections
+                  .filter((sec) => !form.classId || sec.classId === form.classId)
+                  .map((sec) => (
+                    <option key={sec._id} value={sec._id}>
+                      {sec.name}
+                    </option>
+                  ))}
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Subject</Label>
+              <Select
+                value={form.subjectId}
+                onChange={(e) => setForm({ ...form, subjectId: e.target.value })}
+                required
+              >
+                <option value="">Select Subject</option>
+                {subjects
+                  .filter((sub) => !form.classId || sub.classId === form.classId)
+                  .map((sub) => (
+                    <option key={sub._id} value={sub._id}>
+                      {sub.name}
+                    </option>
+                  ))}
+              </Select>
+            </div>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="space-y-1">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
               <Label required>Diary Date</Label>
               <Input
                 type="date"
@@ -325,7 +344,7 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
                 required
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label>Homework Due Date</Label>
               <Input
                 type="date"
@@ -334,7 +353,7 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
               />
             </div>
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Label required>Topic / Title</Label>
             <Input
               value={form.title}
@@ -343,7 +362,7 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
               required
             />
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Label>Classwork</Label>
             <Textarea
               value={form.classwork}
@@ -351,7 +370,7 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
               placeholder="Solved Exercise 3.1 (Q1–Q5)"
             />
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Label>Homework</Label>
             <Textarea
               value={form.homework}
@@ -359,7 +378,7 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
               placeholder="Complete Q6–Q10 in homework notebook"
             />
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>

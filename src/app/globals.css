@@ -3,47 +3,61 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f8faff;
+  --foreground: #0a0a0f;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #0a0a0f;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #0a0a0f;
+
   --primary: #4f46e5;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #1e293b;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #eef2ff;
+  --primary-light: #eef2ff;
+  --primary-muted: #c7d2fe;
+
+  --secondary: #f5f5f7;
+  --secondary-foreground: #18181b;
+  --muted: #f5f5f7;
+  --muted-foreground: #6b7280;
+  --accent: #ede9fe;
   --accent-foreground: #3730a3;
-  --destructive: #dc2626;
+
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #cbd5e1;
+
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --input: #d1d5db;
   --ring: #4f46e5;
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 }
 
 .dark {
-  --background: #020617;
-  --foreground: #f8fafc;
-  --card: #0f172a;
-  --card-foreground: #f8fafc;
-  --popover: #0f172a;
-  --popover-foreground: #f8fafc;
+  --background: #02040a;
+  --foreground: #f9fafb;
+  --card: #0d1117;
+  --card-foreground: #f9fafb;
+  --popover: #161b25;
+  --popover-foreground: #f9fafb;
+
   --primary: #6366f1;
   --primary-foreground: #ffffff;
-  --secondary: #1e293b;
-  --secondary-foreground: #f1f5f9;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
+  --primary-light: #1e1b4b;
+  --primary-muted: #3730a3;
+
+  --secondary: #161b25;
+  --secondary-foreground: #e5e7eb;
+  --muted: #161b25;
+  --muted-foreground: #9ca3af;
   --accent: #1e1b4b;
   --accent-foreground: #c7d2fe;
-  --destructive: #ef4444;
+
+  --destructive: #f87171;
   --destructive-foreground: #ffffff;
-  --border: #1e293b;
-  --input: #334155;
+
+  --border: #1f2937;
+  --border-strong: #374151;
+  --input: #374151;
   --ring: #6366f1;
 }
 
@@ -68,80 +82,158 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
 }
 
 @layer base {
-  * {
+  *, *::before, *::after {
     @apply border-border;
+    box-sizing: border-box;
   }
-
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    min-height: 100dvh;
   }
-
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-ring;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
-}
-
-@keyframes sd-fade-in {
-  from {
-    opacity: 0;
+  ::selection {
+    background: rgba(79, 70, 229, 0.12);
+    color: inherit;
   }
-  to {
-    opacity: 1;
+  .dark ::selection {
+    background: rgba(99, 102, 241, 0.22);
   }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
 }
 
-.animate-fade-up,
-.animate-fade-in {
-  animation: sd-fade-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+/* ── Animations ── */
+@keyframes sd-fade-in   { from { opacity: 0 } to { opacity: 1 } }
+@keyframes sd-fade-up   { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes sd-scale-in  { from { opacity: 0; transform: scale(0.95) } to { opacity: 1; transform: scale(1) } }
+@keyframes sd-slide-in  { from { opacity: 0; transform: translateX(-16px) } to { opacity: 1; transform: translateX(0) } }
+@keyframes sd-shimmer   { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
+@keyframes sd-ping      { 75%, 100% { transform: scale(2); opacity: 0 } }
+@keyframes sd-pulse     { 0%, 100% { opacity: 1 } 50% { opacity: 0.5 } }
 
-.stagger-1 {
-  animation-delay: 40ms;
-}
+.animate-fade-in   { animation: sd-fade-in  280ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-fade-up   { animation: sd-fade-up  380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-scale-in  { animation: sd-scale-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-slide-in  { animation: sd-slide-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-.stagger-2 {
-  animation-delay: 80ms;
-}
+.stagger-1 { animation-delay:  50ms; }
+.stagger-2 { animation-delay: 100ms; }
+.stagger-3 { animation-delay: 150ms; }
+.stagger-4 { animation-delay: 200ms; }
+.stagger-5 { animation-delay: 250ms; }
+.stagger-6 { animation-delay: 300ms; }
 
-.stagger-3 {
-  animation-delay: 120ms;
-}
-
-.stagger-4 {
-  animation-delay: 160ms;
-}
-
+/* ── Component helpers ── */
 .card-interactive {
-  transition: border-color 160ms ease, box-shadow 180ms ease, background-color 160ms ease;
+  transition: border-color 160ms ease, box-shadow 200ms ease,
+              transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -4px rgb(0 0 0 / 0.08), 0 4px 8px -2px rgb(0 0 0 / 0.04);
+}
+.dark .card-interactive:hover {
+  box-shadow: 0 10px 24px -4px rgb(0 0 0 / 0.5), 0 4px 8px -2px rgb(0 0 0 / 0.3);
 }
 
-/* why: Respect WCAG 2.2 reduced-motion preference for users sensitive to motion. */
+.glass {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+.dark .glass {
+  background: rgba(13, 17, 23, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #2563eb 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.dark .gradient-text {
+  background: linear-gradient(135deg, #818cf8 0%, #a78bfa 55%, #60a5fa 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.bg-mesh {
+  background:
+    radial-gradient(ellipse 80% 60% at 15% -5%,  rgba(79, 70, 229, 0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 55% at 85% 105%, rgba(124, 58, 237, 0.05) 0%, transparent 60%),
+    var(--background);
+}
+.dark .bg-mesh {
+  background:
+    radial-gradient(ellipse 80% 60% at 15% -5%,  rgba(99, 102, 241, 0.13) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 55% at 85% 105%, rgba(124, 58, 237, 0.09) 0%, transparent 60%),
+    var(--background);
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom,  var(--border) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--muted) 25%, var(--secondary) 50%, var(--muted) 75%);
+  background-size: 200% 100%;
+  animation: sd-shimmer 1.6s ease-in-out infinite;
+  border-radius: calc(var(--radius) - 4px);
+}
+
+.nav-active {
+  position: relative;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+.nav-active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 18%; bottom: 18%;
+  width: 3px;
+  background: var(--primary);
+  border-radius: 0 3px 3px 0;
+}
+
+/* ── Print ── */
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  aside, header, .no-print { display: none !important; }
+}
+
+/* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-up,
-  .animate-fade-in {
+  .animate-fade-up, .animate-fade-in, .animate-scale-in, .animate-slide-in {
     animation: none !important;
   }
-
-  .card-interactive {
-    transition: none !important;
-  }
-}
-
-@media print {
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-
-  aside,
-  header {
-    display: none !important;
-  }
+  .card-interactive { transition: border-color 80ms ease !important; }
+  .card-interactive:hover { transform: none !important; box-shadow: none !important; }
+  .skeleton { animation: none; background: var(--muted); }
 }

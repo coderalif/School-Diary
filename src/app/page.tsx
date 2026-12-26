@@ -24,69 +24,73 @@ import { ROLE_HOME_PATH } from "@/modules/identity/service";
 import { ROLE_METADATA, type UserRole } from "@/types/roles";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const CORE_HIGHLIGHTS = [
   {
     icon: NotebookPen,
-    title: "Daily Digital Diary & Homework",
-    description:
-      "Teachers publish classwork, lesson notes, and assignments; students submit work and parents monitor progress.",
+    title: "Daily Digital Diary",
+    description: "Teachers publish classwork, notes, and assignments. Students submit and parents monitor in real-time.",
+    color: "text-violet-600 bg-violet-50 dark:bg-violet-950/40",
   },
   {
     icon: CalendarCheck,
-    title: "Attendance & Leave Workflow",
-    description:
-      "Class-wise daily attendance with duplicate prevention plus student and teacher leave applications.",
+    title: "Attendance & Leave",
+    description: "Class-wise daily attendance with zero-duplicate enforcement and student leave workflows.",
+    color: "text-blue-600 bg-blue-50 dark:bg-blue-950/40",
   },
   {
     icon: GraduationCap,
-    title: "Configurable Exams & Grading",
-    description:
-      "Flexible grading policies, automated GPA calculation, report cards, and controlled result publication.",
+    title: "Exams & Grading",
+    description: "Flexible grading policies, automated GPA, report cards, and controlled result publication.",
+    color: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40",
   },
   {
     icon: ShieldCheck,
-    title: "Strict Role & Parent Isolation",
-    description:
-      "Server-enforced RBAC across 10 roles ensuring parents only access their own linked children's records.",
+    title: "RBAC Isolation",
+    description: "Server-enforced role-based access across 10 roles. Parents only see their own children.",
+    color: "text-amber-600 bg-amber-50 dark:bg-amber-950/40",
   },
 ];
 
-const ACTIVE_V1_ROLES: Array<{ key: UserRole; icon: LucideIcon }> = [
-  { key: "super_admin", icon: Shield },
-  { key: "school_admin", icon: Building2 },
-  { key: "teacher", icon: BookOpen },
-  { key: "accountant", icon: Wallet },
-  { key: "parent", icon: Users },
-  { key: "student", icon: GraduationCap },
+const ACTIVE_ROLES: Array<{ key: UserRole; icon: LucideIcon; color: string }> = [
+  { key: "super_admin",  icon: Shield,       color: "text-purple-600 bg-purple-50 dark:bg-purple-950/40 group-hover:bg-purple-600 group-hover:text-white" },
+  { key: "school_admin", icon: Building2,    color: "text-blue-600 bg-blue-50 dark:bg-blue-950/40 group-hover:bg-blue-600 group-hover:text-white" },
+  { key: "teacher",      icon: BookOpen,     color: "text-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 group-hover:bg-indigo-600 group-hover:text-white" },
+  { key: "accountant",   icon: Wallet,       color: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 group-hover:bg-emerald-600 group-hover:text-white" },
+  { key: "parent",       icon: Users,        color: "text-orange-600 bg-orange-50 dark:bg-orange-950/40 group-hover:bg-orange-600 group-hover:text-white" },
+  { key: "student",      icon: GraduationCap, color: "text-pink-600 bg-pink-50 dark:bg-pink-950/40 group-hover:bg-pink-600 group-hover:text-white" },
+];
+
+const PLATFORM_STATS = [
+  { label: "Role Portals",        value: "6 Active" },
+  { label: "Diary & Attendance",  value: "Zero-Duplicate" },
+  { label: "Fee Ledger",          value: "Integer Paisa" },
+  { label: "AI Assistants",       value: "Bounded" },
 ];
 
 async function HeaderAuthButton() {
   const session = await getOptionalSession();
-  const href = session ? ROLE_HOME_PATH[session.role] : "/login";
-  const label = session ? "Dashboard" : "Sign In";
-
+  const href    = session ? ROLE_HOME_PATH[session.role] : "/login";
+  const label   = session ? "Dashboard" : "Sign In";
   return (
     <Link
       href={href}
-      className="group inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 ring-1 ring-inset ring-white/15 transition-all duration-150 hover:bg-primary/92 hover:shadow-md active:scale-[0.985]"
+      className="group inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/25 ring-1 ring-inset ring-white/15 transition-all duration-150 hover:bg-primary/90 hover:shadow-md active:scale-[0.97]"
     >
       {label}
-      <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
     </Link>
   );
 }
 
 async function HeroPrimaryButton() {
   const session = await getOptionalSession();
-  const href = session ? ROLE_HOME_PATH[session.role] : "/login";
-  const label = session ? "Open My Dashboard" : "Open Login Portal";
-
+  const href    = session ? ROLE_HOME_PATH[session.role] : "/login";
+  const label   = session ? "Open My Dashboard" : "Open Login Portal";
   return (
     <Link
       href={href}
-      className="group inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/25 ring-1 ring-inset ring-white/15 transition-all duration-150 hover:bg-primary/92 hover:shadow-md hover:shadow-primary/30 active:scale-[0.985]"
+      className="group inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 ring-1 ring-inset ring-white/15 transition-all duration-150 hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30 active:scale-[0.97]"
     >
       {label}
       <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" aria-hidden="true" />
@@ -96,218 +100,205 @@ async function HeroPrimaryButton() {
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-xs">
+    <div className="min-h-screen bg-mesh">
+
+      {/* ── Header ── */}
+      <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <BookOpen className="h-5 w-5" aria-hidden="true" />
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30">
+              <BookOpen className="h-4.5 w-4.5" aria-hidden="true" />
             </div>
             <div>
-              <span className="text-base font-semibold tracking-tight">School Diary</span>
+              <span className="text-base font-bold tracking-tight text-foreground">School Diary</span>
               <span className="ml-2 hidden rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline-block">
                 Bangladesh Edition
               </span>
             </div>
           </div>
-
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Suspense
-              fallback={
-                <Link
-                  href="/login"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                >
-                  Sign In
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              }
-            >
+            <Suspense fallback={
+              <Link href="/login" className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+                Sign In <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            }>
               <HeaderAuthButton />
             </Suspense>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-        <section className="grid items-center gap-8 lg:grid-cols-12 animate-fade-in">
-          <div className="space-y-5 lg:col-span-7">
-            <Badge variant="default" className="gap-2">
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-foreground/80 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-foreground" />
-              </span>
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Smart School Management &amp; Digital Diary Platform
-            </Badge>
-            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl lg:text-[2.65rem] lg:leading-[1.15]">
-              One unified digital diary &amp; school management workspace.
-            </h1>
-            <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">
-              Built for Bangladeshi schools with BDT (&#2547;) billing, Asia/Dhaka scheduling, configurable
-              grading policies, and dedicated portals for administrators, teachers, students,
-              parents, and accountants.
+      <main className="mx-auto max-w-6xl px-4 sm:px-6">
+
+        {/* ── Hero ── */}
+        <section className="grid items-center gap-10 py-16 lg:grid-cols-12 lg:py-24">
+          <div className="animate-fade-up space-y-6 lg:col-span-7">
+            <div>
+              <Badge variant="default" className="mb-4 gap-1.5 py-1 px-3">
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+                </span>
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                Smart School Management Platform
+              </Badge>
+              <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-[3.2rem] lg:leading-[1.1]">
+                One unified{" "}
+                <span className="gradient-text">digital diary</span>{" "}
+                &amp; school workspace
+              </h1>
+            </div>
+            <p className="max-w-xl text-lg text-muted-foreground leading-relaxed">
+              Built for Bangladeshi schools — BDT&nbsp;(৳) billing, Asia/Dhaka scheduling, configurable grading, and dedicated portals for every role.
             </p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Suspense
-                fallback={
-                  <Link
-                    href="/login"
-                    className="group inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/25 ring-1 ring-inset ring-white/15 transition-all duration-150 hover:bg-primary/92"
-                  >
-                    Open Login Portal
-                    <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" aria-hidden="true" />
-                  </Link>
-                }
-              >
+            <div className="flex flex-wrap gap-3">
+              <Suspense fallback={
+                <Link href="/login" className="group inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary/90">
+                  Open Login Portal <ArrowRight className="h-4 w-4" />
+                </Link>
+              }>
                 <HeroPrimaryButton />
               </Suspense>
               <a
                 href="#portals"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground shadow-2xs transition-all duration-150 hover:border-primary/40 hover:bg-secondary/60 active:scale-[0.985]"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-medium text-foreground shadow-xs transition-all duration-150 hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-[0.97]"
               >
-                Explore Role Portals
+                Explore Portals
               </a>
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
-                Strict Multi-School Isolation
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                Multi-School Isolation
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Lock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <Lock className="h-4 w-4 text-primary" />
                 Server-Enforced RBAC
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                Bounded AI Assistants
+                <Sparkles className="h-4 w-4 text-primary" />
+                AI Assistants
               </span>
             </div>
           </div>
 
-          <Card className="lg:col-span-5 border-border/90 bg-card/90 shadow-md">
-            <CardHeader className="border-b border-border/70 pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm">Live Platform Architecture</CardTitle>
+          {/* Platform stats card */}
+          <div className="animate-fade-up stagger-2 lg:col-span-5">
+            <div className="rounded-2xl border border-border bg-card shadow-xl overflow-hidden">
+              <div className="flex items-center justify-between border-b border-border bg-secondary/40 px-5 py-4">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Live Platform</p>
+                  <p className="text-xs text-muted-foreground">MongoDB Atlas · Asia/Dhaka · BDT ৳</p>
+                </div>
                 <Badge variant="success">Production Ready</Badge>
               </div>
-              <CardDescription className="text-xs">
-                Real-time MongoDB Atlas &bull; Asia/Dhaka &bull; BDT (&#2547;)
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3 pt-4 text-xs">
-              <div className="flex items-center justify-between rounded-lg border border-border/80 bg-secondary/40 px-3 py-2.5">
-                <span className="font-medium text-foreground">Role-Isolated Portals</span>
-                <span className="font-mono text-primary">6 Active Roles</span>
-              </div>
-              <div className="flex items-center justify-between rounded-lg border border-border/80 bg-secondary/40 px-3 py-2.5">
-                <span className="font-medium text-foreground">Daily Diary &amp; Attendance</span>
-                <span className="font-mono text-emerald-500">Zero-Duplicate</span>
-              </div>
-              <div className="flex items-center justify-between rounded-lg border border-border/80 bg-secondary/40 px-3 py-2.5">
-                <span className="font-medium text-foreground">Exams &amp; BDT Fee Ledger</span>
-                <span className="font-mono text-foreground">Integer Paisa</span>
-              </div>
-              <div className="flex items-center justify-between rounded-lg border border-border/80 bg-secondary/40 px-3 py-2.5">
-                <span className="font-medium text-foreground">AI Classroom &amp; Study Briefs</span>
-                <span className="font-mono text-primary">OpenRouter + Fallback</span>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
-        <section className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {CORE_HIGHLIGHTS.map((item, idx) => {
-            const Icon = item.icon;
-            const staggerClass = `stagger-${Math.min(idx + 1, 4)}`;
-            return (
-              <Card
-                key={item.title}
-                className={`group animate-fade-in ${staggerClass} card-interactive hover:border-primary/40 hover:shadow-md`}
-              >
-                <CardHeader className="pb-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors duration-150 group-hover:bg-primary/15">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+              <div className="p-5 space-y-2.5">
+                {PLATFORM_STATS.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="flex items-center justify-between rounded-xl border border-border bg-secondary/30 px-4 py-3 text-sm"
+                  >
+                    <span className="font-medium text-foreground">{stat.label}</span>
+                    <span className="font-mono text-xs font-semibold text-primary">{stat.value}</span>
                   </div>
-                  <CardTitle className="pt-2">{item.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">{item.description}</p>
-                </CardContent>
-              </Card>
-            );
-          })}
+                ))}
+              </div>
+            </div>
+          </div>
         </section>
 
-        <section id="portals" className="mt-14 scroll-mt-20">
-          <div className="mb-5">
-            <h2 className="text-xl font-semibold tracking-tight">Role Portals</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Sign in with your school credentials to access your role-isolated workspace.
+        {/* ── Feature Highlights ── */}
+        <section className="py-10">
+          <div className="mb-8 text-center">
+            <h2 className="text-2xl font-bold tracking-tight text-foreground">
+              Everything a school needs
+            </h2>
+            <p className="mt-2 text-muted-foreground">
+              Purpose-built features for Bangladeshi schools
             </p>
           </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {CORE_HIGHLIGHTS.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className={`animate-fade-up stagger-${idx + 1} group rounded-2xl border border-border bg-card p-6 shadow-sm transition-all duration-200 card-interactive hover:border-primary/30`}
+                >
+                  <div className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl ${item.color} transition-all duration-150`}>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="mb-2 text-sm font-semibold text-foreground">{item.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {ACTIVE_V1_ROLES.map(({ key: roleKey, icon: RoleIcon }) => {
+        {/* ── Role Portals ── */}
+        <section id="portals" className="scroll-mt-20 py-10">
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold tracking-tight text-foreground">Role Portals</h2>
+            <p className="mt-1.5 text-muted-foreground">
+              Sign in with your school credentials to access your isolated workspace.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {ACTIVE_ROLES.map(({ key: roleKey, icon: RoleIcon, color }) => {
               const meta = ROLE_METADATA[roleKey];
               return (
                 <Link key={roleKey} href={`/login?portal=${roleKey}`} className="group">
-                  <Card className="h-full card-interactive group-hover:border-primary/50 group-hover:shadow-md">
-                    <CardHeader className="p-4">
-                      <div className="mb-2 flex items-center justify-between">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                          <RoleIcon className="h-4 w-4" aria-hidden="true" />
-                        </div>
-                        <span className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-primary">
-                          Open
-                          <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                        </span>
+                  <div className="h-full rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-200 card-interactive group-hover:border-primary/40">
+                    <div className="mb-3 flex items-center justify-between">
+                      <div className={`flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-200 ${color}`}>
+                        <RoleIcon className="h-5 w-5" aria-hidden="true" />
                       </div>
-                      <CardTitle className="text-sm">{meta.label}</CardTitle>
-                      <CardDescription className="text-xs leading-relaxed">
-                        {meta.description}
-                      </CardDescription>
-                    </CardHeader>
-                  </Card>
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary/50 px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-primary">
+                        Open
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-semibold text-foreground">{meta.label}</h3>
+                    <p className="mt-1 text-xs text-muted-foreground leading-relaxed">{meta.description}</p>
+                  </div>
                 </Link>
               );
             })}
           </div>
         </section>
+
       </main>
 
-      <footer className="mt-10 border-t border-border/80 bg-card/50">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6">
+      {/* ── Footer ── */}
+      <footer className="mt-8 border-t border-border bg-card/60">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-semibold text-foreground">School Diary</span>
-            <span className="text-border">&bull;</span>
-            <span>&copy; 2026</span>
-            <span className="text-border">&bull;</span>
+            <span className="font-bold text-foreground">School Diary</span>
+            <span className="text-border">·</span>
+            <span>© 2026</span>
+            <span className="text-border">·</span>
             <a
               href="https://github.com/coderalif/School-Diary"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
+              className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
             >
               Source Code
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              <ExternalLink className="h-3 w-3" />
             </a>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-background/70 px-3 py-1.5">
-            <Code2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span className="font-medium text-foreground">Alif (@coderalif)</span>
-            <span className="hidden text-[11px] text-muted-foreground md:inline">
-              &middot; Web Developer
-            </span>
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-secondary/50 px-3 py-1.5">
+            <Code2 className="h-3.5 w-3.5 text-primary" />
+            <span className="font-semibold text-foreground">Alif (@coderalif)</span>
             <span className="text-border">|</span>
             <a
               href="mailto:mdalifhosen876@gmail.com"
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              title="Email developer"
+              className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
             >
-              <Mail className="h-3 w-3" aria-hidden="true" />
+              <Mail className="h-3 w-3" />
               <span className="hidden sm:inline">mdalifhosen876@gmail.com</span>
               <span className="sm:hidden">Email</span>
             </a>
@@ -315,10 +306,9 @@ export default function HomePage() {
               href="https://github.com/coderalif"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
             >
-              GitHub
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              GitHub <ExternalLink className="h-3 w-3" />
             </a>
           </div>
         </div>

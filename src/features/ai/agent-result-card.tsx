@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Zap } from "lucide-react";
 import { formatDateBD } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export interface AgentResultPayload {
   output: {
@@ -25,52 +25,52 @@ interface AgentResultCardProps {
   onUseDraft?: (draftText: string) => void;
 }
 
-export function AgentResultCard({
-  title,
-  result,
-  onUseDraft,
-}: AgentResultCardProps) {
+export function AgentResultCard({ title, result, onUseDraft }: AgentResultCardProps) {
   return (
-    <Card className="border-primary/25">
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <Card className="border-primary/25 bg-gradient-to-br from-primary/5 to-transparent">
+      <CardHeader className="pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-            <CardTitle>{title}</CardTitle>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <CardTitle className="text-base">{title}</CardTitle>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={result.mode === "live" ? "success" : "warning"}>
-              {result.mode === "live"
-                ? `Live: ${result.provider ?? "ai"} (${result.model ?? "model"})`
-                : "Fallback: Verified Data"}
+              {result.mode === "live" ? (
+                <span className="flex items-center gap-1">
+                  <Zap className="h-3 w-3" />
+                  {result.provider ?? "AI"} · {result.model ?? "model"}
+                </span>
+              ) : (
+                "Fallback: Verified Data"
+              )}
             </Badge>
-            <span className="text-xs text-muted-foreground">
-              {formatDateBD(result.generatedAt)}
-            </span>
+            <span className="text-xs text-muted-foreground">{formatDateBD(result.generatedAt)}</span>
           </div>
         </div>
-        <CardDescription className="pt-1 text-foreground">
+        <p className="mt-3 text-sm leading-relaxed text-foreground">
           {result.output.summary}
-        </CardDescription>
+        </p>
       </CardHeader>
-      <CardContent className="space-y-4 text-sm">
+
+      <CardContent className="space-y-5">
         {result.output.suggestions.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Recommendations
             </p>
-            <ul className="space-y-1.5">
+            <ul className="space-y-2">
               {result.output.suggestions.map((s, idx) => (
                 <li
                   key={idx}
-                  className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-border bg-secondary/40 px-3 py-2"
+                  className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-border bg-secondary/50 px-4 py-3 text-sm"
                 >
-                  <span>{s.text}</span>
-                  <div className="flex gap-1">
+                  <span className="leading-relaxed">{s.text}</span>
+                  <div className="flex flex-wrap gap-1">
                     {s.evidenceIds.map((id) => (
-                      <Badge key={id} variant="outline">
-                        {id}
-                      </Badge>
+                      <Badge key={id} variant="outline" className="text-[10px]">{id}</Badge>
                     ))}
                   </div>
                 </li>
@@ -80,14 +80,14 @@ export function AgentResultCard({
         )}
 
         {result.evidence.length > 0 && (
-          <div className="space-y-1.5 border-t border-border pt-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="space-y-2 rounded-xl border border-border/60 bg-secondary/30 p-4">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Verified Source Facts
             </p>
-            <div className="space-y-1 text-xs text-muted-foreground">
+            <div className="space-y-1.5 text-xs text-muted-foreground">
               {result.evidence.map((ev) => (
-                <p key={ev.id}>
-                  <strong className="text-foreground">{ev.id}:</strong> {ev.text}
+                <p key={ev.id} className="leading-relaxed">
+                  <strong className="font-semibold text-foreground">{ev.id}:</strong> {ev.text}
                 </p>
               ))}
             </div>
@@ -95,12 +95,7 @@ export function AgentResultCard({
         )}
 
         {onUseDraft && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => onUseDraft(result.output.summary)}
-          >
+          <Button type="button" size="sm" variant="outline" onClick={() => onUseDraft(result.output.summary)}>
             Copy Summary to Clipboard
           </Button>
         )}
