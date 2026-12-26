@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +11,6 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useToast } from "@/components/ui/toast";
 
 export default function LoginPage() {
-  const router = useRouter();
   const { toast } = useToast();
   const [identifier, setIdentifier] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -49,8 +47,8 @@ export default function LoginPage() {
         type: "success",
         title: `Welcome back, ${payload.data.user.name}`,
       });
-      router.push(payload.data.user.redirectTo);
-      router.refresh();
+      // why: Use full document navigation so Next.js client router cache never serves a previous role's layout.
+      window.location.replace(payload.data.user.redirectTo);
     } catch {
       const msg = "Network error while signing in. Please try again.";
       setErrorMessage(msg);
