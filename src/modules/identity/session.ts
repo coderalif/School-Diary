@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { SESSION_COOKIE_NAME } from "@/modules/identity/token";
+import { SESSION_COOKIE_NAME, SESSION_TTL_MS } from "@/modules/identity/token";
 
 export {
   SESSION_COOKIE_NAME,
@@ -16,6 +16,7 @@ export async function setSessionCookie(signedToken: string, expiresAt: Date): Pr
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
+    maxAge: Math.floor(SESSION_TTL_MS / 1000),
     expires: expiresAt,
   });
 }
