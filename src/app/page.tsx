@@ -80,7 +80,7 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-        <section className="max-w-3xl space-y-4">
+        <section className="max-w-3xl space-y-4 animate-fade-up">
           <Badge variant="default" className="gap-1.5">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Smart School Management & Digital Diary Platform
@@ -111,10 +111,14 @@ export default function HomePage() {
         </section>
 
         <section className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {CORE_HIGHLIGHTS.map((item) => {
+          {CORE_HIGHLIGHTS.map((item, idx) => {
             const Icon = item.icon;
+            const staggerClass = `stagger-${Math.min(idx + 1, 4)}`;
             return (
-              <Card key={item.title}>
+              <Card
+                key={item.title}
+                className={`animate-fade-up ${staggerClass} card-interactive hover:border-primary/40 hover:shadow-md`}
+              >
                 <CardHeader className="pb-3">
                   <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
                     <Icon className="h-5 w-5" aria-hidden="true" />
@@ -142,7 +146,7 @@ export default function HomePage() {
               const meta = ROLE_METADATA[roleKey];
               return (
                 <Link key={roleKey} href={meta.dashboardPath} className="group">
-                  <Card className="h-full transition-colors group-hover:border-primary/50">
+                  <Card className="h-full card-interactive group-hover:border-primary/50 group-hover:shadow-md">
                     <CardHeader className="p-4">
                       <CardTitle className="flex items-center justify-between text-sm">
                         <span>{meta.label}</span>

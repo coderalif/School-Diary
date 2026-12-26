@@ -94,8 +94,11 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
         <ErrorState message={error} onRetry={reload} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {kpis.map((kpi) => (
-            <Card key={kpi.label}>
+          {kpis.map((kpi, idx) => (
+            <Card
+              key={kpi.label}
+              className={`animate-fade-up stagger-${Math.min(idx + 1, 4)} card-interactive hover:border-primary/40 hover:shadow-sm`}
+            >
               <CardHeader className="pb-2">
                 <CardDescription>{kpi.label}</CardDescription>
                 <CardTitle className="text-2xl font-semibold">{kpi.value}</CardTitle>
@@ -118,7 +121,7 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {schools.map((school) => (
-              <Card key={school.id}>
+              <Card key={school.id} className="animate-fade-up card-interactive hover:border-primary/40 hover:shadow-sm">
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between gap-2">
                     <CardTitle className="text-base">{school.name}</CardTitle>
@@ -151,7 +154,7 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
               const Icon = item.icon;
               return (
                 <Link key={item.href} href={item.href} className="group">
-                  <Card className="h-full transition-colors group-hover:border-primary/50">
+                  <Card className="h-full card-interactive group-hover:border-primary/50 group-hover:shadow-sm">
                     <CardHeader className="flex flex-row items-center justify-between p-4">
                       <div className="flex items-center gap-3">
                         <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
