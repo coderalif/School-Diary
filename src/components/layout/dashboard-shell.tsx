@@ -106,11 +106,8 @@ export function DashboardShell({
             <span className="text-[11px] text-muted-foreground">Role</span>
             <Badge variant="default" className="text-[10px] px-1.5 py-0">{roleMeta.shortLabel}</Badge>
           </div>
-          <p className="text-center text-[10px] text-muted-foreground">
-            by{" "}
-            <a href="https://github.com/coderalif" target="_blank" rel="noopener noreferrer" className="font-medium text-foreground hover:text-primary transition-colors">
-              @coderalif
-            </a>
+          <p className="text-center text-[10px] text-muted-foreground tabular-nums">
+            Session 2026 · Asia/Dhaka
           </p>
         </div>
       </aside>

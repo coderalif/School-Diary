@@ -102,7 +102,7 @@ export function LoginForm({ activeSession }: { activeSession?: ActiveSessionBann
                 {portalMeta ? `${portalMeta.label} Portal` : "Account Login"}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Each role has an isolated workspace
+                Enter your school-issued credentials to continue
               </p>
             </div>
 

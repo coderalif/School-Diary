@@ -8,9 +8,41 @@ import { ROLE_METADATA, type UserRole } from "@/types/roles";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ErrorState, LoadingState } from "@/components/ui/states";
+import { DashboardSkeleton, ErrorState } from "@/components/ui/states";
 import { TeacherBriefPanel } from "@/features/ai/teacher-brief-panel";
 import { StudyPlannerPanel } from "@/features/ai/study-planner-panel";
+
+const PRIORITY_ACTIONS: Partial<Record<UserRole, Array<{ label: string; href: string }>>> = {
+  teacher: [
+    { label: "Take Attendance", href: "/teacher/attendance" },
+    { label: "Post Class Diary", href: "/teacher/diary" },
+    { label: "Enter Exam Marks", href: "/teacher/marks" },
+  ],
+  school_admin: [
+    { label: "Manage Students", href: "/admin/students" },
+    { label: "Academic Setup", href: "/admin/academics" },
+    { label: "Publish Notices", href: "/admin/notices" },
+  ],
+  accountant: [
+    { label: "Review Payments", href: "/accountant/payments" },
+    { label: "Manage Invoices", href: "/accountant/invoices" },
+    { label: "Fee Structures", href: "/accountant/fee-structures" },
+  ],
+  parent: [
+    { label: "Today’s Diary", href: "/parent/diary" },
+    { label: "Fee Status", href: "/parent/fees" },
+    { label: "Exam Results", href: "/parent/results" },
+  ],
+  student: [
+    { label: "Today’s Diary", href: "/student/diary" },
+    { label: "Class Routine", href: "/student/routine" },
+    { label: "Exam Results", href: "/student/results" },
+  ],
+  super_admin: [
+    { label: "Platform Overview", href: "/super-admin" },
+    { label: "Profile & Settings", href: "/profile" },
+  ],
+};
 
 interface KpiItem {
   label: string;
@@ -76,17 +108,33 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
         breadcrumbs={[{ label: "Home", href: "/" }, { label: meta.label }]}
       />
 
+      {/* Priority Actions */}
+      {(PRIORITY_ACTIONS[role]?.length ?? 0) > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {(PRIORITY_ACTIONS[role] ?? []).map((action) => (
+            <Link
+              key={action.href}
+              href={action.href}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/60"
+            >
+              {action.label}
+              <ArrowRight className="h-3 w-3 text-muted-foreground" />
+            </Link>
+          ))}
+        </div>
+      )}
+
       {/* KPI Grid */}
       {isLoading ? (
-        <LoadingState message="Loading live school metrics..." />
+        <DashboardSkeleton />
       ) : error ? (
         <ErrorState message={error} onRetry={reload} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {kpis.map((kpi, idx) => (
+          {kpis.map((kpi) => (
             <Card
               key={kpi.label}
-              className={`animate-fade-up stagger-${Math.min(idx + 1, 4)} card-interactive hover:border-primary/30`}
+              className="card-interactive hover:border-primary/30"
             >
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
@@ -95,7 +143,7 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
                   </CardDescription>
                   <TrendingUp className="h-3.5 w-3.5 text-muted-foreground/50" aria-hidden="true" />
                 </div>
-                <p className="text-3xl font-bold tracking-tight text-foreground">{kpi.value}</p>
+                <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{kpi.value}</p>
               </CardHeader>
               <CardContent className="pt-0">
                 <p className="text-xs text-muted-foreground">{kpi.helper}</p>

@@ -7,14 +7,31 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("skeleton", className)} />;
 }
 
+export function DashboardSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="rounded-xl border border-border bg-card p-5 space-y-3">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-7 w-20" />
+            <Skeleton className="h-3 w-32" />
+          </div>
+        ))}
+      </div>
+      <div className="rounded-xl border border-border bg-card p-5 space-y-3">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+    </div>
+  );
+}
+
 export function LoadingState({ message = "Loading records..." }: { message?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-14 text-center">
-      <div className="relative flex h-12 w-12 items-center justify-center">
-        <div className="absolute inset-0 rounded-full bg-primary/10 animate-pulse" />
-        <Loader2 className="h-6 w-6 animate-spin text-primary relative" aria-hidden="true" />
-      </div>
-      <p className="mt-4 text-sm font-medium text-muted-foreground">{message}</p>
+    <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center">
+      <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+      <p className="mt-3 text-sm font-medium text-muted-foreground">{message}</p>
     </div>
   );
 }

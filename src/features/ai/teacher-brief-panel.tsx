@@ -59,7 +59,7 @@ export function TeacherBriefPanel() {
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle className="text-base">AI Classroom Brief Assistant</CardTitle>
+              <CardTitle className="text-base">Daily Classroom Brief</CardTitle>
               <CardDescription className="mt-0.5 text-xs">
                 Summarizes attendance counts, diary topics, and missing subject entries for your assigned class.
               </CardDescription>

@@ -38,7 +38,7 @@ export function StudyPlannerPanel() {
               <Calendar className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle className="text-base">AI Study Planner &amp; Progress Brief</CardTitle>
+              <CardTitle className="text-base">Weekly Study Plan &amp; Progress</CardTitle>
               <CardDescription className="mt-0.5 text-xs">
                 Prioritizes upcoming homework deadlines and summarizes your attendance and exam progress.
               </CardDescription>
