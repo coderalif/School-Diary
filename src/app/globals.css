@@ -8,17 +8,17 @@
    ═══════════════════════════════════════════════════════ */
 
 :root {
-  /* Backgrounds — slightly warm white, not pure */
-  --background: #fafafa;
-  --foreground: #111111;
+  /* Backgrounds — crisp academic paper slate */
+  --background: #f8fafc;
+  --foreground: #0f172a;
 
   /* Surfaces */
   --card: #ffffff;
-  --card-foreground: #111111;
+  --card-foreground: #0f172a;
   --popover: #ffffff;
-  --popover-foreground: #111111;
+  --popover-foreground: #0f172a;
 
-  /* Brand — deep blue-violet, confident */
+  /* Brand — deep sapphire blue */
   --primary: #2563eb;
   --primary-foreground: #ffffff;
   --primary-hover: #1d4ed8;
@@ -26,10 +26,10 @@
   --primary-muted: #bfdbfe;
 
   /* Neutrals */
-  --secondary: #f5f5f5;
-  --secondary-foreground: #171717;
-  --muted: #f5f5f5;
-  --muted-foreground: #737373;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
 
   /* Accent */
   --accent: #eff6ff;
@@ -39,33 +39,34 @@
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 
-  /* Borders — very subtle */
-  --border: #e5e5e5;
-  --border-strong: #d4d4d4;
-  --input: #d4d4d4;
+  /* Borders — clean architectural hairlines */
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --input: #cbd5e1;
   --ring: #2563eb;
   --radius: 0.625rem;
 }
 
 .dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  /* Executive midnight slate — crisp depth without harsh pitch black */
+  --background: #090d16;
+  --foreground: #f1f5f9;
 
-  --card: #111111;
-  --card-foreground: #ededed;
-  --popover: #1a1a1a;
-  --popover-foreground: #ededed;
+  --card: #111827;
+  --card-foreground: #f1f5f9;
+  --popover: #161f33;
+  --popover-foreground: #f1f5f9;
 
   --primary: #3b82f6;
   --primary-foreground: #ffffff;
   --primary-hover: #60a5fa;
-  --primary-light: #172554;
+  --primary-light: rgba(37, 99, 235, 0.16);
   --primary-muted: #1e3a8a;
 
-  --secondary: #1a1a1a;
-  --secondary-foreground: #d4d4d4;
-  --muted: #1a1a1a;
-  --muted-foreground: #a3a3a3;
+  --secondary: #1a2234;
+  --secondary-foreground: #e2e8f0;
+  --muted: #1a2234;
+  --muted-foreground: #94a3b8;
 
   --accent: #172554;
   --accent-foreground: #bfdbfe;
@@ -73,9 +74,9 @@
   --destructive: #f87171;
   --destructive-foreground: #ffffff;
 
-  --border: #262626;
-  --border-strong: #404040;
-  --input: #404040;
+  --border: #1e293b;
+  --border-strong: #334155;
+  --input: #334155;
   --ring: #3b82f6;
 }
 
