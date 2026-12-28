@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Circle, NotebookPen, Plus, Search, Trash2 } from "lucide-react";
+import { CheckCircle2, Circle, Mic, MicOff, NotebookPen, Plus, Search, Trash2 } from "lucide-react";
 import { formatDateBD, toDhakaDateKey } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +38,66 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
   const [filterSubjectId, setFilterSubjectId] = React.useState("");
   const [homeworkOnly, setHomeworkOnly] = React.useState(false);
   const [doneIds, setDoneIds] = React.useState<Record<string, boolean>>({});
+  const [dictating, setDictating] = React.useState(false);
+  const [dictateLang, setDictateLang] = React.useState<"bn-BD" | "en-US">("bn-BD");
+  const recRef = React.useRef<{ start: () => void; stop: () => void } | null>(null);
+
+  const toggleVoiceHomework = () => {
+    if (dictating) {
+      recRef.current?.stop();
+      setDictating(false);
+      return;
+    }
+    const win = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+    };
+    const SpeechRec = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      toast({
+        type: "error",
+        title: "Voice dictation unsupported",
+        description: "Please use Chrome or Edge for Bangla/English voice-to-diary.",
+      });
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = dictateLang;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (event) => {
+      const text = event.results[0]?.[0]?.transcript?.trim() ?? "";
+      if (text) {
+        setForm((prev) => ({
+          ...prev,
+          homework: prev.homework ? `${prev.homework}\n${text}` : text,
+        }));
+      }
+    };
+    rec.onerror = () => setDictating(false);
+    rec.onend = () => setDictating(false);
+    recRef.current = rec;
+    setDictating(true);
+    rec.start();
+  };
 
   React.useEffect(() => {
     if (canPublish) return;
@@ -366,8 +426,30 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
             <Textarea value={form.classwork} onChange={(e) => setForm({ ...form, classwork: e.target.value })} placeholder="Solved Exercise 3.1 (Q1–Q5)" />
           </div>
           <div className="space-y-1.5">
-            <Label>Homework</Label>
-            <Textarea value={form.homework} onChange={(e) => setForm({ ...form, homework: e.target.value })} placeholder="Complete Q6–Q10 in homework notebook" />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label>Homework</Label>
+              <div className="flex items-center gap-1.5">
+                <select
+                  aria-label="Voice language"
+                  value={dictateLang}
+                  onChange={(e) => setDictateLang(e.target.value as "bn-BD" | "en-US")}
+                  className="h-7 rounded-md border border-border bg-background px-2 text-[11px] text-foreground"
+                >
+                  <option value="bn-BD">বাংলা Voice</option>
+                  <option value="en-US">English Voice</option>
+                </select>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={dictating ? "destructive" : "outline"}
+                  onClick={toggleVoiceHomework}
+                  className="h-7 px-2.5 text-[11px]"
+                >
+                  {dictating ? <><MicOff className="h-3 w-3" /> Stop</> : <><Mic className="h-3 w-3" /> Dictate</>}
+                </Button>
+              </div>
+            </div>
+            <Textarea value={form.homework} onChange={(e) => setForm({ ...form, homework: e.target.value })} placeholder="Type or click Dictate to speak in বাংলা or English" />
           </div>
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpRight, GraduationCap, Plus, UserCheck } from "lucide-react";
+import { ArrowUpRight, Download, GraduationCap, Plus, UserCheck } from "lucide-react";
 import { formatDateBD } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -120,6 +120,38 @@ export function StudentsWorkspace() {
     finally { setIsSaving(false); }
   };
 
+  const exportStudentsCsv = () => {
+    if (students.length === 0) {
+      toast({ type: "error", title: "No student rows to export" });
+      return;
+    }
+    const esc = (v: string | number) => `"${String(v).replaceAll('"', '""')}"`;
+    const lines = [
+      ["Student ID", "Admission No", "Name", "Name (Bangla)", "DOB", "Roll No", "Status"].map(esc).join(","),
+      ...students.map((st) =>
+        [
+          st.studentId,
+          st.admissionNumber,
+          st.name,
+          st.nameBn ?? "",
+          formatDateBD(st.dob),
+          st.currentEnrollment?.rollNo ?? "",
+          st.status,
+        ]
+          .map(esc)
+          .join(",")
+      ),
+    ];
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "school-diary-students.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ type: "success", title: `Exported ${students.length} student record(s)` });
+  };
+
   const studentColumns: ColumnDef<StudentRow>[] = [
     { key: "id",     header: "ID / Admission", cell: (r) => <div><p className="font-semibold font-mono text-xs">{r.studentId}</p><p className="text-xs text-muted-foreground">Adm: {r.admissionNumber}</p></div> },
     { key: "name",   header: "Student Name",   cell: (r) => <div><p className="font-semibold">{r.name}</p>{r.nameBn && <p className="text-xs text-muted-foreground">{r.nameBn}</p>}</div> },
@@ -144,6 +176,7 @@ export function StudentsWorkspace() {
         breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Students & Guardians" }]}
         actions={
           <>
+            <Button variant="outline" size="sm" onClick={exportStudentsCsv}><Download className="h-4 w-4" /> Export CSV</Button>
             <Button variant="outline" size="sm" onClick={() => setGuardianOpen(true)}><UserCheck className="h-4 w-4" /> Link Guardian</Button>
             <Button size="sm" onClick={() => setAdmitOpen(true)}><Plus className="h-4 w-4" /> Admit Student</Button>
           </>
