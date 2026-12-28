@@ -53,8 +53,9 @@ Run `node --experimental-strip-types scripts/seed.ts` to populate **2 isolated s
 
 ## 3. Bounded AI Agents (EJP-14)
 
-- **Core 1 — Teacher Diary & Classroom Brief (`/api/v1/agents/classroom-brief`):** Available on `/teacher`. Reads aggregate attendance counts, diary topics, and missing subject entries for an assigned class/section (zero student PII sent to external providers) and generates a reviewable brief with `E1..En` evidence links.
-- **Core 2 — Study Planner & Parent Progress (`/api/v1/agents/study-planner`):** Available on `/student` and `/parent`. Enforces strict student/guardian ownership, sorts assignments by deadline, and summarizes attendance and published exam progress.
+- **Core 1 — Teacher Diary & Classroom Brief (`/api/v1/agents/classroom-brief`):** Available on `/teacher` and `/admin`. Reads aggregate attendance counts, diary topics, and missing subject entries for an assigned class/section (zero student PII sent to external providers) and generates a reviewable brief with `E1..En` evidence links.
+- **Core 2 — Study Planner & Parent Progress (`/api/v1/agents/study-planner`):** Available on `/student` and `/parent`. Enforces strict student/guardian ownership, supports multi-child selection for parents, sorts assignments by deadline, and summarizes attendance and published exam progress.
+- **Unified Role-Aware Operating Assistant (`/api/v1/agents/assistant`):** Available across every authenticated workspace via the floating **School AI** drawer. Understands English, বাংলা, and Banglish queries, queries only role-authorized school records, supports voice dictation (`SpeechRecognition`), and hands off Notice/Diary drafts directly to existing editors for human review before publishing.
 - **Safety & Fallback:** Allowlisted providers (`openrouter/free`, `groq`, `nvidia`, `gemini`, `ollama`), `8s` timeout, `450` max tokens, persistent MongoDB daily quotas (`AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT`), and labeled deterministic fallback when `AI_AGENTS_ENABLED=false` or a provider fails.
 
 ---
