@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, TrendingUp } from "lucide-react";
+import { ArrowRight, BarChart3, TrendingUp, Wallet } from "lucide-react";
+import { formatBDTFromPaisa, formatDateBD } from "@/lib/utils";
 import { ROLE_NAV_ITEMS } from "@/lib/navigation";
 import { ROLE_METADATA, type UserRole } from "@/types/roles";
 import { PageHeader } from "@/components/layout/page-header";
@@ -58,12 +59,45 @@ interface PlatformSchoolItem {
   isActive: boolean;
 }
 
+interface AttendanceTrendPoint {
+  dateKey: string;
+  present: number;
+  late: number;
+  absent: number;
+  excused: number;
+  total: number;
+  rate: number;
+}
+
+interface BillingBreakdown {
+  billedPaisa: number;
+  collectedPaisa: number;
+  duePaisa: number;
+  paidCount: number;
+  partialCount: number;
+  unpaidCount: number;
+  pendingApprovalCount: number;
+}
+
+interface LinkedStudentSummary {
+  id: string;
+  studentId: string;
+  name: string;
+}
+
+interface DashboardAnalytics {
+  attendanceTrend?: AttendanceTrendPoint[];
+  billingBreakdown?: BillingBreakdown;
+  linkedStudents?: LinkedStudentSummary[];
+}
+
 export function RoleKpiDashboard({ role }: { role: UserRole }) {
   const meta    = ROLE_METADATA[role];
   const modules = ROLE_NAV_ITEMS[role].filter((item) => item.href !== meta.dashboardPath);
 
   const [kpis,      setKpis]      = React.useState<KpiItem[]>([]);
   const [schools,   setSchools]   = React.useState<PlatformSchoolItem[]>([]);
+  const [analytics, setAnalytics] = React.useState<DashboardAnalytics>({});
   const [isLoading, setIsLoading] = React.useState(true);
   const [error,     setError]     = React.useState<string | null>(null);
 
@@ -72,8 +106,9 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
     const json = await res.json();
     if (!res.ok || !json.success) throw new Error(json.error?.message ?? "Failed to load dashboard metrics.");
     return {
-      kpis:    (json.data?.kpis    ?? []) as KpiItem[],
-      schools: (json.data?.schools ?? []) as PlatformSchoolItem[],
+      kpis:      (json.data?.kpis      ?? []) as KpiItem[],
+      schools:   (json.data?.schools   ?? []) as PlatformSchoolItem[],
+      analytics: (json.data?.analytics ?? {}) as DashboardAnalytics,
     };
   }, []);
 
@@ -84,6 +119,7 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
       const data = await loadOverview();
       setKpis(data.kpis);
       setSchools(data.schools);
+      setAnalytics(data.analytics);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load dashboard.");
     } finally {
@@ -94,18 +130,31 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
   React.useEffect(() => {
     let active = true;
     loadOverview()
-      .then((data) => { if (active) { setKpis(data.kpis); setSchools(data.schools); } })
+      .then((data) => {
+        if (active) {
+          setKpis(data.kpis);
+          setSchools(data.schools);
+          setAnalytics(data.analytics);
+        }
+      })
       .catch((err)  => { if (active) setError(err instanceof Error ? err.message : "Failed to load dashboard."); })
       .finally(()   => { if (active) setIsLoading(false); });
     return () => { active = false; };
   }, [loadOverview]);
+
+  const trend = analytics.attendanceTrend ?? [];
+  const billing = analytics.billingBreakdown;
+  const collectionPct =
+    billing && billing.billedPaisa > 0
+      ? Math.min(100, Math.round((billing.collectedPaisa / billing.billedPaisa) * 100))
+      : 0;
 
   return (
     <div className="space-y-8">
       <PageHeader
         title={`${meta.label} Dashboard`}
         description={meta.description}
-        breadcrumbs={[{ label: "Home", href: "/" }, { label: meta.label }]}
+        breadcrumbs={[{ label: "Home", href: "/?home=1" }, { label: meta.label }]}
       />
 
       {/* Priority Actions */}
@@ -130,32 +179,130 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
       ) : error ? (
         <ErrorState message={error} onRetry={reload} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {kpis.map((kpi) => (
-            <Card
-              key={kpi.label}
-              className="card-interactive hover:border-primary/30"
-            >
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardDescription className="text-xs font-medium uppercase tracking-wide">
-                    {kpi.label}
-                  </CardDescription>
-                  <TrendingUp className="h-3.5 w-3.5 text-muted-foreground/50" aria-hidden="true" />
-                </div>
-                <p className="text-3xl font-bold tracking-tight text-foreground tabular-nums">{kpi.value}</p>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <p className="text-sm text-muted-foreground">{kpi.helper}</p>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {kpis.map((kpi) => (
+              <Card
+                key={kpi.label}
+                className="card-interactive hover:border-primary/30"
+              >
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardDescription className="text-xs font-medium uppercase tracking-wide">
+                      {kpi.label}
+                    </CardDescription>
+                    <TrendingUp className="h-3.5 w-3.5 text-muted-foreground/50" aria-hidden="true" />
+                  </div>
+                  <p className="text-3xl font-bold tracking-tight text-foreground tabular-nums">{kpi.value}</p>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <p className="text-sm text-muted-foreground">{kpi.helper}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Real-Data Analytics Row */}
+          {(trend.length > 0 || billing) && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {trend.length > 0 && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
+                        <CardTitle className="text-base">Recent Attendance Trend</CardTitle>
+                      </div>
+                      <Badge variant="outline" className="tabular-nums">
+                        Last {trend.length} {trend.length === 1 ? "day" : "days"}
+                      </Badge>
+                    </div>
+                    <CardDescription>Live roll-call percentages recorded in database</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {trend.map((pt) => (
+                      <div key={pt.dateKey} className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-foreground tabular-nums">
+                            {formatDateBD(pt.dateKey)}
+                          </span>
+                          <span className="text-muted-foreground tabular-nums">
+                            {pt.present + pt.late}/{pt.total} present ({pt.rate}%)
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className="h-full rounded-full bg-primary transition-all duration-300"
+                            style={{ width: `${pt.rate}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+
+              {billing && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Wallet className="h-4 w-4 text-primary" aria-hidden="true" />
+                        <CardTitle className="text-base">BDT Fee Collection Summary</CardTitle>
+                      </div>
+                      <Badge variant={collectionPct >= 80 ? "success" : "warning"} className="tabular-nums">
+                        {collectionPct}% Collected
+                      </Badge>
+                    </div>
+                    <CardDescription>Calculated from verified BDT invoice ledger</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-sm tabular-nums">
+                        <span className="text-muted-foreground">Collected</span>
+                        <span className="font-semibold text-foreground">
+                          {formatBDTFromPaisa(billing.collectedPaisa)} / {formatBDTFromPaisa(billing.billedPaisa)}
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
+                        <div
+                          className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                          style={{ width: `${collectionPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                        <p className="text-[11px] text-muted-foreground">Paid</p>
+                        <p className="text-base font-bold text-foreground tabular-nums">{billing.paidCount}</p>
+                      </div>
+                      <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                        <p className="text-[11px] text-muted-foreground">Partial</p>
+                        <p className="text-base font-bold text-foreground tabular-nums">{billing.partialCount}</p>
+                      </div>
+                      <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                        <p className="text-[11px] text-muted-foreground">Unpaid</p>
+                        <p className="text-base font-bold text-foreground tabular-nums">{billing.unpaidCount}</p>
+                      </div>
+                      <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                        <p className="text-[11px] text-muted-foreground">Pending</p>
+                        <p className="text-base font-bold text-foreground tabular-nums">{billing.pendingApprovalCount}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {/* AI Panels */}
-      {role === "teacher"                             && <TeacherBriefPanel />}
-      {(role === "student" || role === "parent")      && <StudyPlannerPanel />}
+      {/* EJP-14 Bounded AI Agent Panels */}
+      {(role === "teacher" || role === "school_admin") && <TeacherBriefPanel />}
+      {(role === "student" || role === "parent") && (
+        <StudyPlannerPanel linkedStudents={analytics.linkedStudents} />
+      )}
 
       {/* Super Admin — Schools */}
       {role === "super_admin" && schools.length > 0 && (

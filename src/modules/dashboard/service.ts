@@ -10,6 +10,7 @@ import { DiaryEntryModel } from "@/modules/diary/models";
 import { ExamModel } from "@/modules/exams/models";
 import { SchoolNoticeModel } from "@/modules/notices/models";
 import {
+  EnrollmentModel,
   StudentProfileModel,
   TeacherAssignmentModel,
   TeacherProfileModel,
@@ -29,11 +30,108 @@ export interface PlatformSchoolSummary {
   isActive: boolean;
 }
 
+export interface AttendanceTrendPoint {
+  dateKey: string;
+  present: number;
+  late: number;
+  absent: number;
+  excused: number;
+  total: number;
+  rate: number;
+}
+
+export interface BillingBreakdown {
+  billedPaisa: number;
+  collectedPaisa: number;
+  duePaisa: number;
+  paidCount: number;
+  partialCount: number;
+  unpaidCount: number;
+  pendingApprovalCount: number;
+}
+
+export interface LinkedStudentSummary {
+  id: string;
+  studentId: string;
+  name: string;
+}
+
+export interface DashboardAnalytics {
+  attendanceTrend?: AttendanceTrendPoint[];
+  billingBreakdown?: BillingBreakdown;
+  linkedStudents?: LinkedStudentSummary[];
+}
+
+function buildAttendanceTrend(
+  rows: Array<{ dateKey: string; status: string }>
+): AttendanceTrendPoint[] {
+  const byDate = new Map<string, Omit<AttendanceTrendPoint, "dateKey" | "rate">>();
+  for (const row of rows) {
+    const bucket = byDate.get(row.dateKey) ?? {
+      present: 0,
+      late: 0,
+      absent: 0,
+      excused: 0,
+      total: 0,
+    };
+    bucket.total += 1;
+    if (row.status === "PRESENT") bucket.present += 1;
+    else if (row.status === "LATE") bucket.late += 1;
+    else if (row.status === "ABSENT") bucket.absent += 1;
+    else bucket.excused += 1;
+    byDate.set(row.dateKey, bucket);
+  }
+
+  return Array.from(byDate.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-7)
+    .map(([dateKey, counts]) => ({
+      dateKey,
+      ...counts,
+      rate:
+        counts.total > 0
+          ? Math.round(((counts.present + counts.late) / counts.total) * 100)
+          : 0,
+    }));
+}
+
+function buildBillingBreakdown(
+  invoices: Array<{ totalPaisa: number; paidPaisa: number; status?: string }>,
+  pendingApprovalCount: number
+): BillingBreakdown {
+  let billedPaisa = 0;
+  let collectedPaisa = 0;
+  let duePaisa = 0;
+  let paidCount = 0;
+  let partialCount = 0;
+  let unpaidCount = 0;
+
+  for (const inv of invoices) {
+    billedPaisa += inv.totalPaisa;
+    collectedPaisa += inv.paidPaisa;
+    duePaisa += Math.max(0, inv.totalPaisa - inv.paidPaisa);
+    if (inv.status === "PAID") paidCount += 1;
+    else if (inv.status === "PARTIAL") partialCount += 1;
+    else unpaidCount += 1;
+  }
+
+  return {
+    billedPaisa,
+    collectedPaisa,
+    duePaisa,
+    paidCount,
+    partialCount,
+    unpaidCount,
+    pendingApprovalCount,
+  };
+}
+
 export const dashboardService = {
   async getOverview(): Promise<{
     role: string;
     kpis: KpiCardData[];
     schools?: PlatformSchoolSummary[];
+    analytics?: DashboardAnalytics;
   }> {
     const session = await requireSession();
     const schoolId = session.activeSchoolId;
@@ -92,7 +190,9 @@ export const dashboardService = {
         activeTeachers,
         todayTotalAtt,
         todayPresentAtt,
+        recentAttRows,
         invoices,
+        pendingApprovals,
         noticesCount,
       ] = await Promise.all([
         StudentProfileModel.countDocuments({ schoolId, status: "ACTIVE" }),
@@ -103,19 +203,21 @@ export const dashboardService = {
           dateKey: today,
           status: { $in: ["PRESENT", "LATE"] },
         }),
+        DailyAttendanceModel.find({ schoolId })
+          .sort({ dateKey: -1 })
+          .limit(350)
+          .select("dateKey status")
+          .lean<{ dateKey: string; status: string }[]>(),
         BillingInvoiceModel.find({ schoolId, status: { $ne: "CANCELLED" } })
-          .select("totalPaisa paidPaisa")
+          .select("totalPaisa paidPaisa status")
           .lean(),
+        LedgerTransactionModel.countDocuments({ schoolId, approvalStatus: "PENDING" }),
         SchoolNoticeModel.countDocuments({ schoolId }),
       ]);
 
       const attPct =
         todayTotalAtt > 0 ? `${Math.round((todayPresentAtt / todayTotalAtt) * 100)}%` : "—";
-      const collectedPaisa = invoices.reduce((s, i) => s + i.paidPaisa, 0);
-      const duePaisa = invoices.reduce(
-        (s, i) => s + Math.max(0, i.totalPaisa - i.paidPaisa),
-        0
-      );
+      const billingBreakdown = buildBillingBreakdown(invoices, pendingApprovals);
 
       return {
         role: session.role,
@@ -129,10 +231,14 @@ export const dashboardService = {
           },
           {
             label: "Collected vs Due",
-            value: formatBDTFromPaisa(collectedPaisa),
-            helper: `Due: ${formatBDTFromPaisa(duePaisa)} • ${noticesCount} notices`,
+            value: formatBDTFromPaisa(billingBreakdown.collectedPaisa),
+            helper: `Due: ${formatBDTFromPaisa(billingBreakdown.duePaisa)} • ${noticesCount} notices`,
           },
         ],
+        analytics: {
+          attendanceTrend: buildAttendanceTrend(recentAttRows),
+          billingBreakdown,
+        },
       };
     }
 
@@ -144,15 +250,28 @@ export const dashboardService = {
         .select("_id")
         .lean();
 
-      const [assignedSections, todayMarked, diaryCount, upcomingExams] = await Promise.all([
-        teacher
-          ? TeacherAssignmentModel.countDocuments({ schoolId, teacherId: teacher._id })
-          : 0,
+      const assignments = teacher
+        ? await TeacherAssignmentModel.find({ schoolId, teacherId: teacher._id })
+            .select("classId sectionId")
+            .lean()
+        : [];
+
+      const [todayMarked, recentAttRows, diaryCount, upcomingExams] = await Promise.all([
         DailyAttendanceModel.countDocuments({
           schoolId,
           dateKey: today,
           markedBy: session.userId,
         }),
+        assignments.length > 0
+          ? DailyAttendanceModel.find({
+              schoolId,
+              $or: assignments.map((a) => ({ classId: a.classId, sectionId: a.sectionId })),
+            })
+              .sort({ dateKey: -1 })
+              .limit(250)
+              .select("dateKey status")
+              .lean<{ dateKey: string; status: string }[]>()
+          : Promise.resolve([]),
         teacher ? DiaryEntryModel.countDocuments({ schoolId, teacherId: teacher._id }) : 0,
         ExamModel.countDocuments({ schoolId, isPublished: false }),
       ]);
@@ -160,11 +279,14 @@ export const dashboardService = {
       return {
         role: session.role,
         kpis: [
-          { label: "Assigned Subjects", value: String(assignedSections), helper: "Active assignments" },
+          { label: "Assigned Subjects", value: String(assignments.length), helper: "Active assignments" },
           { label: "Marked Today", value: String(todayMarked), helper: `Date: ${today}` },
           { label: "Diary Entries", value: String(diaryCount), helper: "Published classwork/homework" },
           { label: "Open Exams", value: String(upcomingExams), helper: "Awaiting marks/publish" },
         ],
+        analytics: {
+          attendanceTrend: buildAttendanceTrend(recentAttRows),
+        },
       };
     }
 
@@ -176,21 +298,35 @@ export const dashboardService = {
         LedgerTransactionModel.countDocuments({ schoolId, approvalStatus: "PENDING" }),
       ]);
 
-      const collectedPaisa = invoices.reduce((s, i) => s + i.paidPaisa, 0);
-      const duePaisa = invoices.reduce(
-        (s, i) => s + Math.max(0, i.totalPaisa - i.paidPaisa),
-        0
-      );
-      const paidCount = invoices.filter((i) => i.status === "PAID").length;
+      const billingBreakdown = buildBillingBreakdown(invoices, pendingApprovals);
 
       return {
         role: session.role,
         kpis: [
-          { label: "Total Collected", value: formatBDTFromPaisa(collectedPaisa), helper: "Approved BDT ledger" },
-          { label: "Outstanding Dues", value: formatBDTFromPaisa(duePaisa), helper: "Across unpaid/partial invoices" },
-          { label: "Pending Approvals", value: String(pendingApprovals), helper: "Cash/Bank slips awaiting review" },
-          { label: "Paid Invoices", value: `${paidCount}/${invoices.length}`, helper: "Settled invoices" },
+          {
+            label: "Total Collected",
+            value: formatBDTFromPaisa(billingBreakdown.collectedPaisa),
+            helper: "Approved BDT ledger",
+          },
+          {
+            label: "Outstanding Dues",
+            value: formatBDTFromPaisa(billingBreakdown.duePaisa),
+            helper: "Across unpaid/partial invoices",
+          },
+          {
+            label: "Pending Approvals",
+            value: String(pendingApprovals),
+            helper: "Cash/Bank slips awaiting review",
+          },
+          {
+            label: "Paid Invoices",
+            value: `${billingBreakdown.paidCount}/${invoices.length}`,
+            helper: "Settled invoices",
+          },
         ],
+        analytics: {
+          billingBreakdown,
+        },
       };
     }
 
@@ -206,38 +342,67 @@ export const dashboardService = {
       studentIds = own ? [String(own._id)] : [];
     }
 
-    const [attTotal, attPresent, invoices, publishedExams, diaryCount] = await Promise.all([
-      DailyAttendanceModel.countDocuments({ schoolId, studentId: { $in: studentIds } }),
-      DailyAttendanceModel.countDocuments({
-        schoolId,
-        studentId: { $in: studentIds },
-        status: { $in: ["PRESENT", "LATE"] },
-      }),
-      BillingInvoiceModel.find({
-        schoolId,
-        studentId: { $in: studentIds },
-        status: { $ne: "CANCELLED" },
-      })
-        .select("totalPaisa paidPaisa")
-        .lean(),
+    const [studentProfiles, enrollments, attRows, invoices, publishedExams] = await Promise.all([
+      studentIds.length > 0
+        ? StudentProfileModel.find({ schoolId, _id: { $in: studentIds } })
+            .select("_id studentId name")
+            .lean<{ _id: unknown; studentId: string; name: string }[]>()
+        : Promise.resolve([]),
+      studentIds.length > 0
+        ? EnrollmentModel.find({ schoolId, studentId: { $in: studentIds }, status: "ACTIVE" })
+            .select("classId sectionId")
+            .lean()
+        : Promise.resolve([]),
+      studentIds.length > 0
+        ? DailyAttendanceModel.find({ schoolId, studentId: { $in: studentIds } })
+            .sort({ dateKey: -1 })
+            .limit(90)
+            .select("dateKey status")
+            .lean<{ dateKey: string; status: string }[]>()
+        : Promise.resolve([]),
+      studentIds.length > 0
+        ? BillingInvoiceModel.find({
+            schoolId,
+            studentId: { $in: studentIds },
+            status: { $ne: "CANCELLED" },
+          })
+            .select("totalPaisa paidPaisa status")
+            .lean()
+        : Promise.resolve([]),
       ExamModel.countDocuments({ schoolId, isPublished: true }),
-      DiaryEntryModel.countDocuments({ schoolId }),
     ]);
 
+    // why: Scope diary count strictly to the student's enrolled class/section rather than all school entries.
+    const diaryCount =
+      enrollments.length > 0
+        ? await DiaryEntryModel.countDocuments({
+            schoolId,
+            $or: enrollments.map((e) => ({ classId: e.classId, sectionId: e.sectionId })),
+          })
+        : 0;
+
+    const attTotal = attRows.length;
+    const attPresent = attRows.filter((r) => r.status === "PRESENT" || r.status === "LATE").length;
     const attPct = attTotal > 0 ? `${Math.round((attPresent / attTotal) * 100)}%` : "—";
-    const duePaisa = invoices.reduce(
-      (s, i) => s + Math.max(0, i.totalPaisa - i.paidPaisa),
-      0
-    );
+    const billingBreakdown = buildBillingBreakdown(invoices, 0);
 
     return {
       role: session.role,
       kpis: [
         { label: "Attendance Rate", value: attPct, helper: `${attPresent}/${attTotal} days present` },
-        { label: "Diary & Homework", value: String(diaryCount), helper: "School diary entries" },
+        { label: "Diary & Homework", value: String(diaryCount), helper: "Assigned to your class" },
         { label: "Published Results", value: String(publishedExams), helper: "Available report cards" },
-        { label: "Fee Due", value: formatBDTFromPaisa(duePaisa), helper: "Outstanding BDT balance" },
+        { label: "Fee Due", value: formatBDTFromPaisa(billingBreakdown.duePaisa), helper: "Outstanding BDT balance" },
       ],
+      analytics: {
+        attendanceTrend: buildAttendanceTrend(attRows),
+        billingBreakdown: session.role === "PARENT" ? billingBreakdown : undefined,
+        linkedStudents: studentProfiles.map((s) => ({
+          id: String(s._id),
+          studentId: s.studentId,
+          name: s.name,
+        })),
+      },
     };
   },
 };

@@ -41,6 +41,7 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
   const [error,     setError]     = React.useState<string | null>(null);
   const [invoiceOpen,setInvoiceOpen]= React.useState(false);
   const [payTarget, setPayTarget] = React.useState<InvoiceItem | null>(null);
+  const [receiptTarget, setReceiptTarget] = React.useState<TransactionItem | null>(null);
   const [isSaving,  setIsSaving]  = React.useState(false);
 
   const [invForm, setInvForm] = React.useState({ sessionId: "", studentId: "", invoiceNumber: "", title: "Monthly Tuition Fee", amountBdt: "2500", waiverBdt: "0", fineBdt: "0", dueDate: "" });
@@ -112,7 +113,8 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
   };
 
   return (
-    <div className="space-y-6">
+    <>
+      <div className={receiptTarget ? "space-y-6 print:hidden" : "space-y-6"}>
       <PageHeader
         title="Fees & Billing (BDT ৳)"
         description="Tuition invoices, waivers, late fines, Cash & Bank-slip approvals, and verifiable receipts."
@@ -190,7 +192,7 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
                   <div className="flex items-center gap-2">
                     <Badge variant={TXN_STATUS_VARIANT[txn.approvalStatus]}>{txn.approvalStatus}</Badge>
                     {txn.approvalStatus === "APPROVED" && (
-                      <Button size="sm" variant="outline" className="print:hidden" onClick={() => window.print()}>
+                      <Button size="sm" variant="outline" className="print:hidden" onClick={() => setReceiptTarget(txn)}>
                         <Printer className="h-3.5 w-3.5" /> Receipt
                       </Button>
                     )}
@@ -249,6 +251,48 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
           </div>
         </form>
       </Dialog>
-    </div>
+      </div>
+
+      <Dialog open={Boolean(receiptTarget)} onClose={() => setReceiptTarget(null)} title="Official Payment Receipt">
+        {receiptTarget && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border bg-secondary/30 p-4 space-y-2.5 text-sm">
+              <div className="flex items-center justify-between border-b border-border pb-2.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Receipt No</span>
+                <span className="font-mono font-bold text-foreground">{receiptTarget.receiptNumber}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Amount Paid</span>
+                <span className="text-base font-bold text-foreground tabular-nums">{formatBDTFromPaisa(receiptTarget.amountPaisa)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Payment Method</span>
+                <span className="font-medium text-foreground">{receiptTarget.method}</span>
+              </div>
+              {receiptTarget.slipReference && (
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Slip Reference</span>
+                  <span className="font-mono text-foreground">{receiptTarget.slipReference}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Date</span>
+                <span className="tabular-nums text-foreground">{formatDateBD(receiptTarget.paidAt)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Verification</span>
+                <Badge variant="success">{receiptTarget.approvalStatus}</Badge>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 print:hidden">
+              <Button type="button" variant="outline" onClick={() => setReceiptTarget(null)}>Close</Button>
+              <Button type="button" onClick={() => window.print()}>
+                <Printer className="h-4 w-4" /> Print Receipt
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
+    </>
   );
 }
