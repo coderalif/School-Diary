@@ -178,6 +178,16 @@ const APP_WORKFLOW_GUIDE: HelpArticle[] = [
     ],
   },
   {
+    id: "help-student-routine-results",
+    keywords: /\b(routine|timetable|schedule|result|results|report|transcript|grades?|gpa)\b|রুটিন|রেজাল্ট|ফলাফল/i,
+    roles: ["STUDENT", "PARENT"],
+    summary: "Published Exam Results and weekly Class Routines are organized inside dedicated portal tabs.",
+    steps: [
+      "Open 'Routine' in the sidebar (or press Ctrl+K) to see your Morning/Day shift periods by day and room.",
+      "Open 'Results' in the sidebar and choose the Published Exam Term to inspect subject marks, grades, and printable transcripts.",
+    ],
+  },
+  {
     id: "help-session-setup",
     keywords: /\b(session|academic|class|section|subject|holiday|setup)\b/i,
     roles: ["SCHOOL_ADMIN"],
