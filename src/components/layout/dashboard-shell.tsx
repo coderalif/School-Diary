@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookOpen, LogOut, Menu, User, X } from "lucide-react";
+import { Bell, BookOpen, LogOut, Menu, Sparkles, User, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ROLE_NAV_ITEMS, type NavItem } from "@/lib/navigation";
 import { ROLE_METADATA, type UserRole } from "@/types/roles";
@@ -69,6 +69,7 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const pathname     = usePathname();
   const [open, setOpen] = React.useState(false);
+  const [aiOpen, setAiOpen] = React.useState(false);
   const [loggingOut, setLoggingOut] = React.useState(false);
   const navItems  = ROLE_NAV_ITEMS[role];
   const roleMeta  = ROLE_METADATA[role];
@@ -153,7 +154,16 @@ export function DashboardShell({
             </span>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAiOpen(true)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-violet-500/30 bg-gradient-to-r from-blue-500/10 to-violet-500/10 px-2.5 text-xs font-semibold text-foreground transition-all hover:border-violet-500/50 hover:from-blue-500/15 hover:to-violet-500/15 cursor-pointer"
+              aria-label="Open School AI"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+              <span className="hidden sm:inline">Ask AI</span>
+            </button>
             <ThemeToggle />
             <Link href={`${roleMeta.dashboardPath}/notices`} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors" aria-label="Notices">
               <Bell className="h-4 w-4" />
@@ -188,7 +198,7 @@ export function DashboardShell({
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
 
-      <SchoolAssistantDrawer role={role} />
+      <SchoolAssistantDrawer role={role} open={aiOpen} onOpenChange={setAiOpen} />
     </div>
   );
 }

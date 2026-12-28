@@ -27,11 +27,11 @@ interface AgentResultCardProps {
 
 export function AgentResultCard({ title, result, onUseDraft }: AgentResultCardProps) {
   return (
-    <Card className="border-primary/25 bg-gradient-to-br from-primary/5 to-transparent">
+    <Card className="animate-fade-up overflow-hidden border-violet-500/25 bg-gradient-to-br from-blue-500/[0.04] via-violet-500/[0.03] to-transparent">
       <CardHeader className="pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-xs">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
             </div>
             <CardTitle className="text-base">{title}</CardTitle>
