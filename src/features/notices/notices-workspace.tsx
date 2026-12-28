@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bell, Plus, Trash2 } from "lucide-react";
+import { Bell, Plus, Search, Trash2 } from "lucide-react";
 import { formatDateBD } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,17 @@ export function NoticesWorkspace({ canCreate = false }: { canCreate?: boolean })
   const [open,     setOpen]     = React.useState(false);
   const [deleteId, setDeleteId] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [audienceFilter, setAudienceFilter] = React.useState("ALL_FILTER");
+
+  const filteredNotices = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return notices.filter((n) => {
+      if (audienceFilter !== "ALL_FILTER" && n.audience !== audienceFilter) return false;
+      if (q && !`${n.title} ${n.content}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [audienceFilter, notices, searchQuery]);
 
   const [form, setForm] = React.useState({ title: "", content: "", audience: "ALL", targetClassId: "", channel: "IN_APP" });
 
@@ -113,34 +124,71 @@ export function NoticesWorkspace({ canCreate = false }: { canCreate?: boolean })
       {isLoading ? <LoadingState message="Loading notices..." /> : error ? <ErrorState message={error} onRetry={reload} /> : notices.length === 0 ? (
         <EmptyState title="No notices available" description="Published school and class announcements will appear here." icon={<Bell className="h-6 w-6" />} />
       ) : (
-        <div className="space-y-3">
-          {notices.map((n, i) => (
-            <Card key={n._id} className={`animate-fade-up card-interactive hover:border-primary/30 stagger-${Math.min(i + 1, 4)}`}>
-              <CardHeader className="pb-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">{n.audience}</Badge>
-                      <Badge variant={DELIVERY_BADGE[n.deliveryStatus]}>{n.channel}: {n.deliveryStatus}</Badge>
+        <div className="space-y-4">
+          <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search notices by title or keyword..."
+                aria-label="Search notices"
+                className="pl-9"
+              />
+            </div>
+            <Select
+              aria-label="Filter notices by audience"
+              value={audienceFilter}
+              onChange={(e) => setAudienceFilter(e.target.value)}
+              className="sm:w-44"
+            >
+              <option value="ALL_FILTER">All Audiences</option>
+              <option value="ALL">Whole School</option>
+              <option value="CLASS">Specific Class</option>
+              <option value="PARENT">Parents</option>
+              <option value="STUDENT">Students</option>
+              <option value="TEACHER">Teachers</option>
+              <option value="ACCOUNTANT">Accountants</option>
+            </Select>
+          </div>
+
+          {filteredNotices.length === 0 ? (
+            <EmptyState
+              title="No matching notices"
+              description="Try adjusting your search or audience filter."
+              icon={<Bell className="h-6 w-6" />}
+            />
+          ) : (
+            <div className="space-y-3">
+              {filteredNotices.map((n, i) => (
+                <Card key={n._id} className={`animate-fade-up card-interactive hover:border-primary/30 stagger-${Math.min(i + 1, 4)}`}>
+                  <CardHeader className="pb-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="outline">{n.audience}</Badge>
+                          <Badge variant={DELIVERY_BADGE[n.deliveryStatus]}>{n.channel}: {n.deliveryStatus}</Badge>
+                        </div>
+                        <CardTitle className="text-base leading-snug">{n.title}</CardTitle>
+                        <CardDescription>Published: {formatDateBD(n.publishedAt)}</CardDescription>
+                      </div>
+                      {canCreate && (
+                        <Button size="icon" variant="ghost" aria-label="Delete notice" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => setDeleteId(n._id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
                     </div>
-                    <CardTitle className="text-base leading-snug">{n.title}</CardTitle>
-                    <CardDescription>Published: {formatDateBD(n.publishedAt)}</CardDescription>
-                  </div>
-                  {canCreate && (
-                    <Button size="icon" variant="ghost" aria-label="Delete notice" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => setDeleteId(n._id)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{n.content}</p>
-                {n.deliveryError && (
-                  <p className="mt-2 rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">{n.deliveryError}</p>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+                  </CardHeader>
+                  <CardContent>
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{n.content}</p>
+                    {n.deliveryError && (
+                      <p className="mt-2 rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">{n.deliveryError}</p>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
