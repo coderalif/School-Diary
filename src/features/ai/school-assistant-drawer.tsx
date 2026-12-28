@@ -982,7 +982,7 @@ export function SchoolAssistantDrawer({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="print:hidden group fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 ring-1 ring-white/20 transition-all duration-200 hover:scale-[1.03] hover:shadow-xl hover:shadow-violet-600/30 active:scale-95 cursor-pointer"
+        className="print:hidden group fixed bottom-20 right-4 z-40 inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 ring-1 ring-white/20 transition-all duration-200 hover:scale-[1.03] hover:shadow-xl hover:shadow-violet-600/30 active:scale-95 cursor-pointer lg:bottom-5 lg:right-5"
         aria-label="Open School Diary AI Assistant"
       >
         <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-white/15">
