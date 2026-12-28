@@ -93,6 +93,7 @@ export function DashboardShell({
   const commandLinks = React.useMemo(() => {
     const base = [
       ...navItems.map((n) => ({ label: n.label, href: n.href, group: roleMeta.label })),
+      { label: "School Diary AI Workspace", href: "/assistant", group: "AI Assistant" },
       { label: "Profile & Avatar Settings", href: "/profile", group: "Account" },
       { label: "Public Homepage", href: "/?home=1", group: "General" },
     ];
