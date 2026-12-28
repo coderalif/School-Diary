@@ -216,7 +216,7 @@ describe("School Diary Assistant — Multilingual, RBAC Routes & Safety", () => 
       facts: [],
       intents: ["chat"],
     });
-    assert.ok(chatFallback.answer.includes("School Diary AI"));
+    assert.ok(chatFallback.answer.includes("Schoora AI"));
     assert.ok(chatFallback.followUps.length > 0);
 
     const helpFallback = buildDeterministicAssistantFallback({
@@ -260,5 +260,16 @@ describe("School Diary Assistant — Multilingual, RBAC Routes & Safety", () => 
       history: [{ role: "user", text: "Amar ajker homework ki ki?" }],
     });
     assert.equal(parsedInput.history?.length, 1);
+
+    assert.ok(
+      classifyAssistantIntent("Explain Newton's physics formula step by step").includes("knowledge")
+    );
+    const knowledgeFallback = buildDeterministicAssistantFallback({
+      question: "Explain quadratic equation formula",
+      role: "STUDENT",
+      facts: [],
+      intents: ["knowledge"],
+    });
+    assert.ok(knowledgeFallback.answer.includes("Study Planner"));
   });
 });

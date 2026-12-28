@@ -167,12 +167,51 @@ export function SchoolAssistantWorkspace({
   const [selectedChildId, setSelectedChildId] = React.useState("");
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
   const [expandedEvidence, setExpandedEvidence] = React.useState<Record<string, boolean>>({});
+  const [confirmDraftId, setConfirmDraftId] = React.useState<string | null>(null);
+  const [draftAudience, setDraftAudience] = React.useState<"ALL" | "PARENT" | "TEACHER" | "STUDENT">("ALL");
+  const [publishingDraftId, setPublishingDraftId] = React.useState<string | null>(null);
+  const [publishedDraftIds, setPublishedDraftIds] = React.useState<Record<string, boolean>>({});
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const nextIdRef = React.useRef(1);
   const recognitionRef = React.useRef<SpeechRecognitionInstance | null>(null);
+  const storageKey = `schoora_ai_turns_${role}`;
 
   const roleMeta = ROLE_METADATA[role];
   const promptGroups = SUGGESTED_PROMPTS[role] ?? { ask: [], troubleshoot: [], chat: [] };
+
+  React.useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const saved = window.sessionStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved) as ChatTurn[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setTurns(parsed.slice(-12));
+            nextIdRef.current = parsed.length + 1;
+          }
+        }
+      } catch {
+        // Ignore malformed session history
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [storageKey]);
+
+  React.useEffect(() => {
+    try {
+      if (turns.length === 0) {
+        window.sessionStorage.removeItem(storageKey);
+      } else {
+        window.sessionStorage.setItem(storageKey, JSON.stringify(turns.slice(-12)));
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [turns, storageKey]);
 
   React.useEffect(() => {
     if (role !== "parent" || children.length > 0) return;
@@ -330,6 +369,44 @@ export function SchoolAssistantWorkspace({
     setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 1800);
   };
 
+  const publishNoticeDraft = async (
+    turnId: string,
+    draft: NonNullable<SchoolAssistantResult["output"]["draft"]>
+  ) => {
+    setPublishingDraftId(turnId);
+    try {
+      const res = await fetch("/api/v1/notices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: draft.title.replace(/\s*\(Review Required\)\s*$/i, "").slice(0, 160),
+          content: draft.body.slice(0, 4000),
+          audience: draftAudience,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast({
+          type: "error",
+          title: "Publish failed",
+          description: json.error?.message ?? "Could not publish notice.",
+        });
+        return;
+      }
+      setPublishedDraftIds((prev) => ({ ...prev, [turnId]: true }));
+      setConfirmDraftId(null);
+      toast({
+        type: "success",
+        title: "Notice published",
+        description: `Published to ${draftAudience} in School Notices.`,
+      });
+    } catch {
+      toast({ type: "error", title: "Network error while publishing notice" });
+    } finally {
+      setPublishingDraftId(null);
+    }
+  };
+
   const buildDraftEditorLink = (draft: NonNullable<SchoolAssistantResult["output"]["draft"]>) => {
     const params = new URLSearchParams({
       draftTitle: draft.title.slice(0, 120),
@@ -367,14 +444,14 @@ export function SchoolAssistantWorkspace({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-foreground">
-                School Diary AI
+                Schoora AI
               </h2>
               <span className="rounded-full bg-violet-500/12 px-2 py-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300">
-                Assistant &amp; Problem Solver
+                Powered by School Diary
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              {roleMeta.label} · Chat, Records &amp; Help (EN / বাংলা / Banglish)
+              {roleMeta.label} · Universal Assistant, Solver &amp; School Copilot
             </p>
           </div>
         </div>
@@ -438,13 +515,28 @@ export function SchoolAssistantWorkspace({
         {turns.length === 0 ? (
           <div className="space-y-5 animate-fade-in">
             <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-blue-500/[0.07] via-violet-500/[0.05] to-transparent p-4 text-sm">
-              <div className="flex items-center gap-2 font-semibold text-foreground">
-                <Bot className="h-4 w-4 text-primary" />
-                <span>Ask Anything, Solve Issues, or Chat Naturally</span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-semibold text-foreground">
+                  <Bot className="h-4 w-4 text-primary" />
+                  <span>Ask anything. Understand everything. Get things done.</span>
+                </div>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                Check real school records, troubleshoot any workflow step by step, draft notices or MCQs, or simply chat in English, বাংলা, or Banglish.
+                Your unified School &amp; Knowledge Assistant — check live school records, get proactive daily alerts, solve workflow or STEM problems step by step, or chat naturally in EN / বাংলা / Banglish.
               </p>
+              <button
+                type="button"
+                onClick={() =>
+                  void askAssistant(
+                    "Give me my Daily Briefing, pending tasks, and any important alerts for today."
+                  )
+                }
+                disabled={busy}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90 cursor-pointer disabled:opacity-50"
+              >
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                Get Today&apos;s Daily Briefing &amp; Alerts
+              </button>
             </div>
 
             <div className={mode === "page" ? "grid gap-4 md:grid-cols-2" : "space-y-4"}>
@@ -663,16 +755,69 @@ export function SchoolAssistantWorkspace({
                           <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground">
                             {turn.response.output.draft.body}
                           </p>
-                          {editorLink && (
-                            <Link
-                              href={editorLink.href}
-                              onClick={onClose}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                            >
-                              {editorLink.label}
-                              <ArrowRight className="h-3 w-3" />
-                            </Link>
-                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {editorLink && (
+                              <Link
+                                href={editorLink.href}
+                                onClick={onClose}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                              >
+                                {editorLink.label}
+                                <ArrowRight className="h-3 w-3" />
+                              </Link>
+                            )}
+                            {turn.response.output.draft.kind === "notice" &&
+                              (role === "school_admin" || role === "teacher") &&
+                              (publishedDraftIds[turn.id] ? (
+                                <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                  <Check className="h-3.5 w-3.5" />
+                                  Published to Notices
+                                </span>
+                              ) : confirmDraftId === turn.id ? (
+                                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 p-1.5">
+                                  <select
+                                    aria-label="Notice audience"
+                                    value={draftAudience}
+                                    onChange={(e) =>
+                                      setDraftAudience(
+                                        e.target.value as "ALL" | "PARENT" | "TEACHER" | "STUDENT"
+                                      )
+                                    }
+                                    className="h-7 rounded border border-border bg-background px-2 text-[11px] text-foreground"
+                                  >
+                                    <option value="ALL">Audience: All</option>
+                                    <option value="PARENT">Parents</option>
+                                    <option value="STUDENT">Students</option>
+                                    <option value="TEACHER">Teachers</option>
+                                  </select>
+                                  <button
+                                    type="button"
+                                    disabled={publishingDraftId === turn.id}
+                                    onClick={() =>
+                                      void publishNoticeDraft(turn.id, turn.response!.output.draft!)
+                                    }
+                                    className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                                  >
+                                    {publishingDraftId === turn.id ? "Publishing..." : "Confirm Publish"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDraftId(null)}
+                                    className="rounded px-2 py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDraftId(turn.id)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+                                >
+                                  Publish Notice...
+                                </button>
+                              ))}
+                          </div>
                         </div>
                       )}
 
@@ -843,7 +988,7 @@ export function SchoolAssistantDrawer({
         <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-white/15">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
-        <span>Ask School AI</span>
+        <span>Ask Schoora AI</span>
         <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
           AI
         </span>

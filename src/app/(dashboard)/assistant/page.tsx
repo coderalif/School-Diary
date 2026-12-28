@@ -35,11 +35,11 @@ async function AuthenticatedAssistantPage() {
       avatarUrl={session.avatarUrl}
     >
       <PageHeader
-        title="School Diary AI Workspace"
-        description="Conversational AI assistant, workflow problem solver, and role-scoped academic helper."
+        title="Schoora AI Workspace"
+        description="Powered by School Diary — universal knowledge, step-by-step problem solving, and role-scoped school intelligence."
         breadcrumbs={[
           { label: "Dashboard", href: dashboardHref },
-          { label: "School AI" },
+          { label: "Schoora AI" },
         ]}
       />
       <SchoolAssistantWorkspace role={uiRole} mode="page" />

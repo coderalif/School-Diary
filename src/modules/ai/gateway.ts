@@ -99,7 +99,7 @@ async function callProvider(
           { role: "system", content: systemPrompt },
           { role: "user", content: userData },
         ],
-        max_tokens: 450,
+        max_tokens: 750,
         stream: false,
       }),
     });
