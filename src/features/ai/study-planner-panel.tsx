@@ -58,16 +58,19 @@ export function StudyPlannerPanel({
 
   return (
     <div className="space-y-4">
-      <Card className="border-primary/20">
-        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="overflow-hidden border-violet-500/25">
+        <div className="h-0.5 w-full bg-gradient-to-r from-blue-500 via-violet-500 to-cyan-500" />
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-gradient-to-r from-blue-500/[0.04] via-violet-500/[0.04] to-transparent">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-xs">
               <Calendar className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="text-base">Study Planner &amp; Progress AI Agent</CardTitle>
-                <Badge variant="outline" className="text-[11px]">Bounded AI</Badge>
+                <Badge variant="outline" className="border-violet-500/30 bg-violet-500/10 text-[11px] text-violet-600 dark:text-violet-300">
+                  AI Copilot
+                </Badge>
               </div>
               <CardDescription className="mt-0.5 text-xs">
                 Prioritizes upcoming homework deadlines and summarizes attendance and published exam progress from verified school records.
