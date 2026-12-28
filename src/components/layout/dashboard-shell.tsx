@@ -91,15 +91,23 @@ export function DashboardShell({
   }, []);
 
   const commandLinks = React.useMemo(() => {
+    const adminExtras =
+      role === "school_admin"
+        ? [
+            { label: "Class Routine", href: "/admin/routine", group: "Admin Extra" },
+            { label: "School Notices", href: "/admin/notices", group: "Admin Extra" },
+          ]
+        : [];
     const base = [
       ...navItems.map((n) => ({ label: n.label, href: n.href, group: roleMeta.label })),
+      ...adminExtras,
       { label: "Schoora AI Workspace", href: "/assistant", group: "AI Assistant" },
       { label: "Profile & Avatar Settings", href: "/profile", group: "Account" },
       { label: "Public Homepage", href: "/?home=1", group: "General" },
     ];
     const q = cmdQuery.trim().toLowerCase();
     return q ? base.filter((b) => b.label.toLowerCase().includes(q) || b.group.toLowerCase().includes(q)) : base;
-  }, [cmdQuery, navItems, roleMeta.label]);
+  }, [cmdQuery, navItems, role, roleMeta.label]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -204,9 +212,11 @@ export function DashboardShell({
               <span className="hidden sm:inline">Ask AI</span>
             </button>
             <ThemeToggle />
-            <Link href={`${roleMeta.dashboardPath}/notices`} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors" aria-label="Notices">
-              <Bell className="h-4 w-4" />
-            </Link>
+            {role !== "super_admin" && (
+              <Link href={`${roleMeta.dashboardPath}/notices`} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors" aria-label="Notices">
+                <Bell className="h-4 w-4" />
+              </Link>
+            )}
 
             <div className="mx-1.5 h-5 w-px bg-border" />
 
