@@ -247,6 +247,15 @@ async function gatherAuthorizedFacts(options: {
     pushFact(
       `Assigned attendance on ${formatDateBD(today)}: ${present} present/late, ${absent} absent out of ${attToday.length} marked entries.`
     );
+    const markedAssignedSections = new Set(attToday.map((a) => String(a.sectionId)));
+    const unmarkedAssigned = assignments
+      .filter((a) => !markedAssignedSections.has(String(a.sectionId)))
+      .map((a) => `${classMap.get(String(a.classId)) ?? "Class"} ${sectionMap.get(String(a.sectionId)) ?? ""}`.trim());
+    if (unmarkedAssigned.length > 0) {
+      pushFact(
+        `Pending roll call today (${formatDateBD(today)}): ${[...new Set(unmarkedAssigned)].slice(0, 5).join(", ")}.`
+      );
+    }
 
     for (const d of diaryRows.slice(0, 4)) {
       const sub = subjectMap.get(String(d.subjectId)) ?? "Subject";
@@ -383,9 +392,15 @@ async function gatherAuthorizedFacts(options: {
 
   const presentCount = attRows.filter((a) => a.status === "PRESENT" || a.status === "LATE").length;
   const absentCount = attRows.filter((a) => a.status === "ABSENT").length;
+  const attRate = attRows.length > 0 ? Math.round((presentCount / attRows.length) * 100) : 100;
   pushFact(
-    `Recent attendance (${attRows.length} recorded days): ${presentCount} present/late, ${absentCount} absent.`
+    `Recent attendance (${attRows.length} recorded days): ${presentCount} present/late (${attRate}%), ${absentCount} absent.`
   );
+  if (attRows.length >= 4 && attRate < 75) {
+    pushFact(
+      `Attendance alert: recorded attendance is ${attRate}% (below 75%), so regular attendance review is recommended.`
+    );
+  }
 
   for (const d of diaryRows.slice(0, 4)) {
     const sub = subjectMap.get(String(d.subjectId)) ?? "Subject";
@@ -466,7 +481,10 @@ export async function runSchoolAssistant(
     ? matchWorkflowHelp(parsed.question, session.role, parsed.currentPath)
     : [];
   const allowLiveCall =
-    facts.length > 0 || intents.includes("chat") || intents.includes("troubleshoot");
+    facts.length > 0 ||
+    intents.includes("chat") ||
+    intents.includes("troubleshoot") ||
+    intents.includes("knowledge");
 
   let result: SchoolAssistantResult;
   if (!allowLiveCall) {
