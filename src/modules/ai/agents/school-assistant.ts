@@ -142,6 +142,27 @@ async function gatherAuthorizedFacts(options: {
       pushFact(
         `Exams: ${exams.map((e) => `${e.name} (${e.isPublished ? "Published" : "Draft"})`).join("; ")}.`
       );
+      const publishedExam = exams.find((e) => e.isPublished) as ({ _id?: unknown; name: string } | undefined);
+      if (publishedExam?._id) {
+        const markSample = await MarkModel.find({ schoolId, examId: publishedExam._id })
+          .limit(100)
+          .select("obtainedMarks maxMarks gradePoint isAbsent")
+          .lean<{ obtainedMarks: number; maxMarks: number; gradePoint: number; isAbsent: boolean }[]>();
+        if (markSample.length > 0) {
+          const presentMarks = markSample.filter((m) => !m.isAbsent);
+          const passCount = presentMarks.filter((m) => m.gradePoint > 0).length;
+          const avgPct =
+            presentMarks.length > 0
+              ? Math.round(
+                  (presentMarks.reduce((s, m) => s + (m.maxMarks > 0 ? (m.obtainedMarks / m.maxMarks) * 100 : 0), 0) /
+                    presentMarks.length)
+                )
+              : 0;
+          pushFact(
+            `${publishedExam.name} analytics (${markSample.length} graded entries): ${avgPct}% average score, ${passCount}/${markSample.length} passing.`
+          );
+        }
+      }
     }
     if (notices.length > 0 && (wantsAll || intents.includes("notices") || intents.includes("draft"))) {
       pushFact(
@@ -244,6 +265,29 @@ async function gatherAuthorizedFacts(options: {
       pushFact(
         `School exams: ${exams.map((e) => `${e.name} (${formatDateBD(e.startDate)}, ${e.isPublished ? "Published" : "Draft"})`).join("; ")}.`
       );
+      const assignedClassIds = [...new Set(assignments.map((a) => a.classId))];
+      const markSample = await MarkModel.find({
+        schoolId,
+        classId: { $in: assignedClassIds },
+      })
+        .sort({ updatedAt: -1 })
+        .limit(60)
+        .select("obtainedMarks maxMarks gradePoint isAbsent")
+        .lean<{ obtainedMarks: number; maxMarks: number; gradePoint: number; isAbsent: boolean }[]>();
+      if (markSample.length > 0) {
+        const presentMarks = markSample.filter((m) => !m.isAbsent);
+        const passCount = presentMarks.filter((m) => m.gradePoint > 0).length;
+        const avgPct =
+          presentMarks.length > 0
+            ? Math.round(
+                presentMarks.reduce((s, m) => s + (m.maxMarks > 0 ? (m.obtainedMarks / m.maxMarks) * 100 : 0), 0) /
+                  presentMarks.length
+              )
+            : 0;
+        pushFact(
+          `Assigned classes exam summary (${markSample.length} entries): ${avgPct}% average score, ${passCount}/${markSample.length} passing.`
+        );
+      }
     }
     return facts;
   }
@@ -434,7 +478,11 @@ export async function runSchoolAssistant(
     try {
       const reply = await completeWithGateway(
         buildAssistantSystemPrompt(session.role),
-        JSON.stringify({ question: parsed.question, facts })
+        JSON.stringify({
+          question: parsed.question,
+          history: parsed.history ?? [],
+          facts,
+        })
       );
       result = {
         mode: "live",

@@ -10,6 +10,7 @@ import {
   Loader2,
   Mic,
   MicOff,
+  RefreshCw,
   Send,
   Sparkles,
   Trash2,
@@ -153,7 +154,20 @@ export function SchoolAssistantDrawer({ role }: { role: UserRole }) {
     setBusy(true);
 
     try {
-      const payload: { question: string; studentId?: string } = { question };
+      const historyPayload = turns
+        .filter((t) => Boolean(t.response))
+        .slice(-3)
+        .flatMap((t) => [
+          { role: "user" as const, text: t.question.slice(0, 600) },
+          { role: "assistant" as const, text: t.response!.output.answer.slice(0, 600) },
+        ]);
+
+      const payload: {
+        question: string;
+        studentId?: string;
+        history?: Array<{ role: "user" | "assistant"; text: string }>;
+      } = { question };
+      if (historyPayload.length > 0) payload.history = historyPayload;
       if (role === "parent" && selectedChildId) {
         payload.studentId = selectedChildId;
       }
@@ -419,20 +433,32 @@ export function SchoolAssistantDrawer({ role }: { role: UserRole }) {
                                 "Fallback: Verified Data"
                               )}
                             </Badge>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleCopy(turn.id, turn.response!.output.answer, "Reply copied")
-                              }
-                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                            >
-                              {copiedId === turn.id ? (
-                                <Check className="h-3.5 w-3.5 text-emerald-500" />
-                              ) : (
-                                <Copy className="h-3.5 w-3.5" />
-                              )}
-                              Copy
-                            </button>
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => void askAssistant(turn.question)}
+                                disabled={busy}
+                                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
+                                title="Regenerate response"
+                              >
+                                <RefreshCw className="h-3 w-3" />
+                                Retry
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopy(turn.id, turn.response!.output.answer, "Reply copied")
+                                }
+                                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                              >
+                                {copiedId === turn.id ? (
+                                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                                Copy
+                              </button>
+                            </div>
                           </div>
 
                           <p className="whitespace-pre-wrap leading-relaxed text-foreground">

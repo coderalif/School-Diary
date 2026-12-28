@@ -219,16 +219,49 @@ export function AttendanceWorkspace({ canMark = false }: { canMark?: boolean }) 
       ) : records.length === 0 ? (
         <EmptyState title="No attendance records yet" description="Daily attendance marked by your teachers will appear here." icon={<CalendarCheck className="h-6 w-6" />} />
       ) : (
-        <Card>
-          <CardContent className="divide-y divide-border p-0">
-            {records.map((rec) => (
-              <div key={rec._id} className="flex items-center justify-between px-5 py-3.5 text-sm">
-                <span className="text-foreground">{formatDateBD(rec.dateKey)}</span>
-                <Badge variant={STATUS_VARIANTS[rec.status]}>{rec.status}</Badge>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">Attendance Rate</p>
+              <p className="mt-1 text-xl font-bold text-foreground tabular-nums">
+                {Math.round(
+                  (records.filter((r) => r.status === "PRESENT" || r.status === "LATE").length /
+                    records.length) *
+                    100
+                )}%
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">Present</p>
+              <p className="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {records.filter((r) => r.status === "PRESENT").length}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">Late</p>
+              <p className="mt-1 text-xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                {records.filter((r) => r.status === "LATE").length}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">Absent / Excused</p>
+              <p className="mt-1 text-xl font-bold text-foreground tabular-nums">
+                {records.filter((r) => r.status === "ABSENT" || r.status === "EXCUSED").length}
+              </p>
+            </div>
+          </div>
+
+          <Card>
+            <CardContent className="divide-y divide-border p-0">
+              {records.map((rec) => (
+                <div key={rec._id} className="flex items-center justify-between px-5 py-3.5 text-sm">
+                  <span className="text-foreground tabular-nums">{formatDateBD(rec.dateKey)}</span>
+                  <Badge variant={STATUS_VARIANTS[rec.status]}>{rec.status}</Badge>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );

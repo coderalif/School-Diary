@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, CreditCard, Plus, Printer, Wallet } from "lucide-react";
+import { CheckCircle2, CreditCard, Layers, Plus, Printer, Wallet } from "lucide-react";
 import { bdtToPaisa, formatBDTFromPaisa, formatDateBD } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,11 @@ interface TransactionItem {
   _id: string; receiptNumber: string; amountPaisa: number; method: string;
   slipReference?: string; approvalStatus: "PENDING" | "APPROVED" | "REJECTED"; paidAt: string;
 }
+interface FeeStructureItem {
+  _id: string; sessionId: string; classId: string; name: string;
+  category: "admission" | "tuition" | "exam" | "transport" | "other";
+  amountPaisa: number; frequency: "one_time" | "monthly" | "term";
+}
 interface RefOption { _id: string; name: string; studentId?: string; }
 
 const INV_STATUS_VARIANT: Record<InvoiceItem["status"], "success" | "warning" | "destructive" | "secondary"> = {
@@ -31,53 +36,90 @@ const TXN_STATUS_VARIANT: Record<TransactionItem["approvalStatus"], "success" | 
   APPROVED: "success", PENDING: "warning", REJECTED: "destructive",
 };
 
-export function BillingWorkspace({ canManage = false }: { canManage?: boolean }) {
+export function BillingWorkspace({
+  canManage = false,
+  defaultTab = "ledger",
+}: {
+  canManage?: boolean;
+  defaultTab?: "ledger" | "structures";
+}) {
   const { toast } = useToast();
+  const [tab, setTab] = React.useState<"ledger" | "structures">(defaultTab);
   const [invoices,  setInvoices]  = React.useState<InvoiceItem[]>([]);
   const [payments,  setPayments]  = React.useState<TransactionItem[]>([]);
+  const [structures, setStructures] = React.useState<FeeStructureItem[]>([]);
   const [sessions,  setSessions]  = React.useState<RefOption[]>([]);
+  const [classes,   setClasses]   = React.useState<RefOption[]>([]);
   const [students,  setStudents]  = React.useState<RefOption[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error,     setError]     = React.useState<string | null>(null);
-  const [invoiceOpen,setInvoiceOpen]= React.useState(false);
+  const [invoiceOpen, setInvoiceOpen] = React.useState(false);
+  const [structureOpen, setStructureOpen] = React.useState(false);
   const [payTarget, setPayTarget] = React.useState<InvoiceItem | null>(null);
   const [receiptTarget, setReceiptTarget] = React.useState<TransactionItem | null>(null);
   const [isSaving,  setIsSaving]  = React.useState(false);
 
   const [invForm, setInvForm] = React.useState({ sessionId: "", studentId: "", invoiceNumber: "", title: "Monthly Tuition Fee", amountBdt: "2500", waiverBdt: "0", fineBdt: "0", dueDate: "" });
   const [payForm, setPayForm] = React.useState({ amountBdt: "", method: "CASH" as "CASH" | "BANK_SLIP", slipReference: "" });
+  const [fsForm,  setFsForm]  = React.useState({
+    sessionId: "",
+    classId: "",
+    name: "Monthly Tuition Fee",
+    category: "tuition" as FeeStructureItem["category"],
+    amountBdt: "2500",
+    frequency: "monthly" as FeeStructureItem["frequency"],
+  });
 
   const fetchAll = React.useCallback(async () => {
-    const [invRes, payRes, sessRes, stuRes] = await Promise.all([
-      fetch("/api/v1/billing/invoices"), fetch("/api/v1/billing/payments"),
+    const [invRes, payRes, fsRes, sessRes, clsRes, stuRes] = await Promise.all([
+      fetch("/api/v1/billing/invoices"),
+      fetch("/api/v1/billing/payments"),
+      fetch("/api/v1/billing/fee-structures"),
       fetch("/api/v1/academics/sessions"),
+      fetch("/api/v1/academics/classes"),
       canManage ? fetch("/api/v1/people/students?limit=50") : Promise.resolve(null),
     ]);
     const invJson  = await invRes.json();
     const payJson  = await payRes.json();
+    const fsJson   = await fsRes.json();
     const sessJson = await sessRes.json();
+    const clsJson  = await clsRes.json();
     const stuJson  = stuRes ? await stuRes.json() : { data: { items: [] } };
     if (!invRes.ok || !invJson.success) throw new Error(invJson.error?.message ?? "Failed to load invoices.");
     return {
-      invoices: (invJson.data ?? []) as InvoiceItem[], payments: (payJson.data ?? []) as TransactionItem[],
-      sessions: (sessJson.data ?? []) as RefOption[], students: (stuJson.data?.items ?? []) as RefOption[],
+      invoices:   (invJson.data  ?? []) as InvoiceItem[],
+      payments:   (payJson.data  ?? []) as TransactionItem[],
+      structures: (fsJson.data   ?? []) as FeeStructureItem[],
+      sessions:   (sessJson.data ?? []) as RefOption[],
+      classes:    (clsJson.data  ?? []) as RefOption[],
+      students:   (stuJson.data?.items ?? []) as RefOption[],
     };
   }, [canManage]);
 
   const reload = React.useCallback(async () => {
     setIsLoading(true); setError(null);
-    try { const d = await fetchAll(); setInvoices(d.invoices); setPayments(d.payments); setSessions(d.sessions); setStudents(d.students); }
-    catch (err) { setError(err instanceof Error ? err.message : "Failed to load billing."); }
+    try {
+      const d = await fetchAll();
+      setInvoices(d.invoices); setPayments(d.payments); setStructures(d.structures);
+      setSessions(d.sessions); setClasses(d.classes); setStudents(d.students);
+    } catch (err) { setError(err instanceof Error ? err.message : "Failed to load billing."); }
     finally { setIsLoading(false); }
   }, [fetchAll]);
 
   React.useEffect(() => {
     let active = true;
-    fetchAll().then((d) => { if (!active) return; setInvoices(d.invoices); setPayments(d.payments); setSessions(d.sessions); setStudents(d.students); })
+    fetchAll().then((d) => {
+      if (!active) return;
+      setInvoices(d.invoices); setPayments(d.payments); setStructures(d.structures);
+      setSessions(d.sessions); setClasses(d.classes); setStudents(d.students);
+    })
       .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Failed to load billing."); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
   }, [fetchAll]);
+
+  const sessionMap = React.useMemo(() => new Map(sessions.map((s) => [s._id, s.name])), [sessions]);
+  const classMap   = React.useMemo(() => new Map(classes.map((c) => [c._id, c.name])), [classes]);
 
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault(); setIsSaving(true);
@@ -88,6 +130,31 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
       toast({ type: "success", title: "Invoice generated" }); setInvoiceOpen(false); await reload();
     } catch (err) { toast({ type: "error", title: "Invoice failed", description: err instanceof Error ? err.message : "Validation error" }); }
     finally { setIsSaving(false); }
+  };
+
+  const handleCreateStructure = async (e: React.FormEvent) => {
+    e.preventDefault(); setIsSaving(true);
+    try {
+      const res = await fetch("/api/v1/billing/fee-structures", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: fsForm.sessionId,
+          classId: fsForm.classId,
+          name: fsForm.name,
+          category: fsForm.category,
+          amountPaisa: bdtToPaisa(Number(fsForm.amountBdt)),
+          frequency: fsForm.frequency,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error?.message ?? "Could not save fee structure.");
+      toast({ type: "success", title: "Fee structure created" });
+      setStructureOpen(false);
+      await reload();
+    } catch (err) {
+      toast({ type: "error", title: "Save failed", description: err instanceof Error ? err.message : "Validation error" });
+    } finally { setIsSaving(false); }
   };
 
   const handleSubmitPayment = async (e: React.FormEvent) => {
@@ -117,13 +184,99 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
       <div className={receiptTarget ? "space-y-6 print:hidden" : "space-y-6"}>
       <PageHeader
         title="Fees & Billing (BDT ৳)"
-        description="Tuition invoices, waivers, late fines, Cash & Bank-slip approvals, and verifiable receipts."
+        description="Tuition invoices, class fee structures, waivers, late fines, Cash & Bank-slip approvals, and verifiable receipts."
         actions={canManage ? (
-          <Button size="sm" onClick={() => setInvoiceOpen(true)}><Plus className="h-4 w-4" /> Create Invoice</Button>
+          <>
+            <Button size="sm" variant="outline" onClick={() => setStructureOpen(true)}>
+              <Plus className="h-4 w-4" /> Add Fee Structure
+            </Button>
+            <Button size="sm" onClick={() => setInvoiceOpen(true)}>
+              <Plus className="h-4 w-4" /> Create Invoice
+            </Button>
+          </>
         ) : undefined}
       />
 
-      {isLoading ? <TableSkeleton /> : error ? <ErrorState message={error} onRetry={reload} /> : (
+      {canManage && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant={tab === "ledger" ? "default" : "outline"}
+            onClick={() => setTab("ledger")}
+          >
+            <Wallet className="h-4 w-4" /> Invoices &amp; Payments ({invoices.length})
+          </Button>
+          <Button
+            size="sm"
+            variant={tab === "structures" ? "default" : "outline"}
+            onClick={() => setTab("structures")}
+          >
+            <Layers className="h-4 w-4" /> Fee Structures ({structures.length})
+          </Button>
+        </div>
+      )}
+
+      {isLoading ? <TableSkeleton /> : error ? <ErrorState message={error} onRetry={reload} /> : tab === "structures" && canManage ? (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Layers className="h-5 w-5" />
+              </div>
+              <div>
+                <CardTitle className="tabular-nums">Class Fee Structures ({structures.length})</CardTitle>
+                <CardDescription>Reusable fee templates per class &amp; academic session</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {structures.length === 0 ? (
+              <EmptyState
+                title="No fee structures configured"
+                description="Create class-wise tuition, admission, or exam fee templates to speed up invoicing."
+                actionLabel="Add Fee Structure"
+                onAction={() => setStructureOpen(true)}
+              />
+            ) : (
+              structures.map((fs) => (
+                <div key={fs._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/30 p-4 text-sm">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-foreground">{fs.name}</p>
+                      <Badge variant="outline">{fs.category}</Badge>
+                      <Badge variant="secondary">{fs.frequency}</Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Class: <span className="font-medium text-foreground">{classMap.get(fs.classId) ?? "Class"}</span>
+                      {" · "}Session: <span className="font-medium text-foreground">{sessionMap.get(fs.sessionId) ?? "Session"}</span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-base font-bold text-foreground tabular-nums">
+                      {formatBDTFromPaisa(fs.amountPaisa)}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setInvForm((prev) => ({
+                          ...prev,
+                          sessionId: fs.sessionId,
+                          title: fs.name,
+                          amountBdt: String(fs.amountPaisa / 100),
+                        }));
+                        setInvoiceOpen(true);
+                      }}
+                    >
+                      Use in Invoice
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Invoices */}
           <Card>
@@ -172,7 +325,7 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <CardTitle>Ledger Transactions ({payments.length})</CardTitle>
+                  <CardTitle className="tabular-nums">Ledger Transactions ({payments.length})</CardTitle>
                   <CardDescription>Immutable once approved by Accountant</CardDescription>
                 </div>
               </div>
@@ -184,7 +337,7 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
                 <div key={txn._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/30 p-4 text-sm transition-colors hover:border-primary/25">
                   <div>
                     <p className="font-semibold text-foreground">{txn.receiptNumber}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                       {formatBDTFromPaisa(txn.amountPaisa)} via {txn.method}
                       {txn.slipReference ? ` · Ref: ${txn.slipReference}` : ""}
                     </p>
@@ -208,6 +361,48 @@ export function BillingWorkspace({ canManage = false }: { canManage?: boolean })
           </Card>
         </div>
       )}
+
+      <Dialog open={structureOpen} onClose={() => setStructureOpen(false)} title="Create Class Fee Structure">
+        <form onSubmit={handleCreateStructure} className="space-y-3">
+          <Select value={fsForm.sessionId} onChange={(e) => setFsForm({ ...fsForm, sessionId: e.target.value })} required>
+            <option value="">Select Session</option>
+            {sessions.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
+          </Select>
+          <Select value={fsForm.classId} onChange={(e) => setFsForm({ ...fsForm, classId: e.target.value })} required>
+            <option value="">Select Class</option>
+            {classes.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+          </Select>
+          <Input placeholder="Structure Title (Monthly Tuition Fee)" value={fsForm.name} onChange={(e) => setFsForm({ ...fsForm, name: e.target.value })} required />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label>Category</Label>
+              <Select value={fsForm.category} onChange={(e) => setFsForm({ ...fsForm, category: e.target.value as FeeStructureItem["category"] })}>
+                <option value="tuition">Tuition</option>
+                <option value="admission">Admission</option>
+                <option value="exam">Exam</option>
+                <option value="transport">Transport</option>
+                <option value="other">Other</option>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Frequency</Label>
+              <Select value={fsForm.frequency} onChange={(e) => setFsForm({ ...fsForm, frequency: e.target.value as FeeStructureItem["frequency"] })}>
+                <option value="monthly">Monthly</option>
+                <option value="term">Term</option>
+                <option value="one_time">One Time</option>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label required>Amount (BDT)</Label>
+              <Input type="number" value={fsForm.amountBdt} onChange={(e) => setFsForm({ ...fsForm, amountBdt: e.target.value })} required />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setStructureOpen(false)}>Cancel</Button>
+            <Button type="submit" isLoading={isSaving}>Save Structure</Button>
+          </div>
+        </form>
+      </Dialog>
 
       <Dialog open={invoiceOpen} onClose={() => setInvoiceOpen(false)} title="Create Fee Invoice">
         <form onSubmit={handleCreateInvoice} className="space-y-3">

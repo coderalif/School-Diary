@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { runBoundedAgent, validateAgentOutput } from "../src/modules/ai/agent.ts";
 import {
+  assistantInputSchema,
   buildDeterministicAssistantFallback,
   classifyAssistantIntent,
   getSuggestedRoutesForRole,
@@ -208,5 +209,19 @@ describe("School Diary Assistant — Multilingual, RBAC Routes & Safety", () => 
       intents: ["draft"],
     });
     assert.equal(studentFallback.draft, undefined);
+
+    const teacherMcqFallback = buildDeterministicAssistantFallback({
+      question: "Generate 10 MCQs about algebra",
+      role: "TEACHER",
+      facts: sampleFacts,
+      intents: ["exams", "draft"],
+    });
+    assert.equal(teacherMcqFallback.draft?.kind, "lesson");
+
+    const parsedInput = assistantInputSchema.parse({
+      question: "Oitar details dao",
+      history: [{ role: "user", text: "Amar ajker homework ki ki?" }],
+    });
+    assert.equal(parsedInput.history?.length, 1);
   });
 });
