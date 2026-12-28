@@ -27,7 +27,7 @@ interface FeeStructureItem {
   category: "admission" | "tuition" | "exam" | "transport" | "other";
   amountPaisa: number; frequency: "one_time" | "monthly" | "term";
 }
-interface RefOption { _id: string; name: string; studentId?: string; }
+interface RefOption { _id: string; name: string; studentId?: string; isActive?: boolean; }
 
 const INV_STATUS_VARIANT: Record<InvoiceItem["status"], "success" | "warning" | "destructive" | "secondary"> = {
   PAID: "success", PARTIAL: "warning", UNPAID: "destructive", CANCELLED: "secondary",
@@ -58,6 +58,8 @@ export function BillingWorkspace({
   const [payTarget, setPayTarget] = React.useState<InvoiceItem | null>(null);
   const [receiptTarget, setReceiptTarget] = React.useState<TransactionItem | null>(null);
   const [isSaving,  setIsSaving]  = React.useState(false);
+  const [invoiceStatusFilter, setInvoiceStatusFilter] = React.useState<"ALL" | InvoiceItem["status"]>("ALL");
+  const [pendingTxnsOnly, setPendingTxnsOnly] = React.useState(false);
 
   const [invForm, setInvForm] = React.useState({ sessionId: "", studentId: "", invoiceNumber: "", title: "Monthly Tuition Fee", amountBdt: "2500", waiverBdt: "0", fineBdt: "0", dueDate: "" });
   const [payForm, setPayForm] = React.useState({ amountBdt: "", method: "CASH" as "CASH" | "BANK_SLIP", slipReference: "" });
@@ -102,6 +104,11 @@ export function BillingWorkspace({
       const d = await fetchAll();
       setInvoices(d.invoices); setPayments(d.payments); setStructures(d.structures);
       setSessions(d.sessions); setClasses(d.classes); setStudents(d.students);
+      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      if (defaultSessionId) {
+        setInvForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
+        setFsForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
+      }
     } catch (err) { setError(err instanceof Error ? err.message : "Failed to load billing."); }
     finally { setIsLoading(false); }
   }, [fetchAll]);
@@ -112,6 +119,11 @@ export function BillingWorkspace({
       if (!active) return;
       setInvoices(d.invoices); setPayments(d.payments); setStructures(d.structures);
       setSessions(d.sessions); setClasses(d.classes); setStudents(d.students);
+      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      if (defaultSessionId) {
+        setInvForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
+        setFsForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
+      }
     })
       .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Failed to load billing."); })
       .finally(() => { if (active) setIsLoading(false); });
@@ -120,6 +132,25 @@ export function BillingWorkspace({
 
   const sessionMap = React.useMemo(() => new Map(sessions.map((s) => [s._id, s.name])), [sessions]);
   const classMap   = React.useMemo(() => new Map(classes.map((c) => [c._id, c.name])), [classes]);
+
+  const billingSummary = React.useMemo(() => {
+    const activeInvs = invoices.filter((i) => i.status !== "CANCELLED");
+    const totalBilled = activeInvs.reduce((s, i) => s + i.totalPaisa, 0);
+    const totalPaid = activeInvs.reduce((s, i) => s + i.paidPaisa, 0);
+    const totalDue = Math.max(0, totalBilled - totalPaid);
+    const pendingCount = payments.filter((p) => p.approvalStatus === "PENDING").length;
+    return { totalBilled, totalPaid, totalDue, pendingCount };
+  }, [invoices, payments]);
+
+  const filteredInvoices = React.useMemo(
+    () => invoiceStatusFilter === "ALL" ? invoices : invoices.filter((i) => i.status === invoiceStatusFilter),
+    [invoiceStatusFilter, invoices]
+  );
+
+  const filteredPayments = React.useMemo(
+    () => pendingTxnsOnly ? payments.filter((p) => p.approvalStatus === "PENDING") : payments,
+    [payments, pendingTxnsOnly]
+  );
 
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault(); setIsSaving(true);
@@ -277,30 +308,65 @@ export function BillingWorkspace({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          {/* BDT Balance Summary Strip */}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">Total Billed</p>
+              <p className="mt-1 text-xl font-bold text-foreground tabular-nums">{formatBDTFromPaisa(billingSummary.totalBilled)}</p>
+            </div>
+            <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">Total Collected</p>
+              <p className="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{formatBDTFromPaisa(billingSummary.totalPaid)}</p>
+            </div>
+            <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">Balance Due</p>
+              <p className="mt-1 text-xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">{formatBDTFromPaisa(billingSummary.totalDue)}</p>
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
           {/* Invoices */}
           <Card>
             <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Wallet className="h-5 w-5" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Wallet className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <CardTitle className="tabular-nums">Invoices ({filteredInvoices.length})</CardTitle>
+                    <CardDescription>School tuition &amp; fee statements in BDT</CardDescription>
+                  </div>
                 </div>
-                <div>
-                  <CardTitle className="tabular-nums">Invoices ({invoices.length})</CardTitle>
-                  <CardDescription>School tuition &amp; fee statements in BDT</CardDescription>
-                </div>
+                <Select
+                  aria-label="Filter invoices by status"
+                  value={invoiceStatusFilter}
+                  onChange={(e) => setInvoiceStatusFilter(e.target.value as "ALL" | InvoiceItem["status"])}
+                  className="h-8 w-32 text-xs"
+                >
+                  <option value="ALL">All Status</option>
+                  <option value="UNPAID">Unpaid</option>
+                  <option value="PARTIAL">Partial</option>
+                  <option value="PAID">Paid</option>
+                </Select>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              {invoices.length === 0 ? (
-                <EmptyState title="No invoices" description="Generated fee invoices appear here." />
-              ) : invoices.map((inv) => (
+              {filteredInvoices.length === 0 ? (
+                <EmptyState title="No matching invoices" description="Generated fee invoices appear here." />
+              ) : filteredInvoices.map((inv) => {
+                const duePaisa = Math.max(0, inv.totalPaisa - inv.paidPaisa);
+                return (
                 <div key={inv._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/30 p-4 text-sm transition-colors hover:border-primary/25">
                   <div>
                     <p className="font-semibold text-foreground tabular-nums">{inv.invoiceNumber}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                       Total: <span className="font-medium text-foreground">{formatBDTFromPaisa(inv.totalPaisa)}</span>
                       {" · "}Paid: <span className="font-medium text-emerald-600">{formatBDTFromPaisa(inv.paidPaisa)}</span>
+                      {duePaisa > 0 && (
+                        <>{" · "}Bal: <span className="font-semibold text-amber-600 dark:text-amber-400">{formatBDTFromPaisa(duePaisa)}</span></>
+                      )}
                       {" · "}Due: {formatDateBD(inv.dueDate)}
                     </p>
                   </div>
@@ -313,27 +379,42 @@ export function BillingWorkspace({
                     )}
                   </div>
                 </div>
-              ))}
+              );})}
             </CardContent>
           </Card>
 
           {/* Transactions */}
           <Card>
             <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40">
-                  <CheckCircle2 className="h-5 w-5" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40">
+                    <CheckCircle2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <CardTitle className="tabular-nums">Ledger Transactions ({filteredPayments.length})</CardTitle>
+                    <CardDescription>Immutable once approved by Accountant</CardDescription>
+                  </div>
                 </div>
-                <div>
-                  <CardTitle className="tabular-nums">Ledger Transactions ({payments.length})</CardTitle>
-                  <CardDescription>Immutable once approved by Accountant</CardDescription>
-                </div>
+                {billingSummary.pendingCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setPendingTxnsOnly((v) => !v)}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                      pendingTxnsOnly
+                        ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Pending ({billingSummary.pendingCount})
+                  </button>
+                )}
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              {payments.length === 0 ? (
-                <EmptyState title="No payments yet" description="Payment receipts will appear here." />
-              ) : payments.map((txn) => (
+              {filteredPayments.length === 0 ? (
+                <EmptyState title="No matching payments" description="Payment receipts will appear here." />
+              ) : filteredPayments.map((txn) => (
                 <div key={txn._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/30 p-4 text-sm transition-colors hover:border-primary/25">
                   <div>
                     <p className="font-semibold text-foreground">{txn.receiptNumber}</p>
@@ -359,6 +440,7 @@ export function BillingWorkspace({
               ))}
             </CardContent>
           </Card>
+          </div>
         </div>
       )}
 

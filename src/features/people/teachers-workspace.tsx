@@ -20,7 +20,7 @@ interface StaffRow {
   _id: string; employeeId: string; name: string; phone: string;
   department: string; designation: string; employmentStatus: string;
 }
-interface RefOption { _id: string; name: string; classId?: string; }
+interface RefOption { _id: string; name: string; classId?: string; isActive?: boolean; }
 
 export function TeachersWorkspace() {
   const { toast } = useToast();
@@ -64,6 +64,10 @@ export function TeachersWorkspace() {
       const d = await fetchAll();
       setTeachers(d.teachers); setStaff(d.staff); setSessions(d.sessions);
       setClasses(d.classes); setSections(d.sections); setSubjects(d.subjects);
+      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      if (defaultSessionId) {
+        setAssignForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
+      }
     } catch (err) { setError(err instanceof Error ? err.message : "Failed to load people."); }
     finally { setIsLoading(false); }
   }, [fetchAll]);
@@ -74,6 +78,10 @@ export function TeachersWorkspace() {
       if (!active) return;
       setTeachers(d.teachers); setStaff(d.staff); setSessions(d.sessions);
       setClasses(d.classes); setSections(d.sections); setSubjects(d.subjects);
+      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      if (defaultSessionId) {
+        setAssignForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
+      }
     }).catch((err) => { if (active) setError(err instanceof Error ? err.message : "Failed to load people."); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
@@ -147,12 +155,22 @@ export function TeachersWorkspace() {
 
       <Dialog open={assignOpen} onClose={() => setAssignOpen(false)} title="Assign Teacher to Class / Subject">
         <form onSubmit={(e) => { e.preventDefault(); void submitJson("/api/v1/people/teachers/assignments", assignForm, "Teacher assigned", () => setAssignOpen(false)); }} className="space-y-3">
-          {[{ label: "Session", key: "sessionId", options: sessions }, { label: "Class", key: "classId", options: classes }, { label: "Section", key: "sectionId", options: sections }, { label: "Subject", key: "subjectId", options: subjects }].map(({ label, key, options }) => (
-            <Select key={key} value={assignForm[key as keyof typeof assignForm] as string} onChange={(e) => setAssignForm({ ...assignForm, [key]: e.target.value })} required>
-              <option value="">Select {label}</option>
-              {options.map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
-            </Select>
-          ))}
+          <Select value={assignForm.sessionId} onChange={(e) => setAssignForm({ ...assignForm, sessionId: e.target.value })} required>
+            <option value="">Select Session</option>
+            {sessions.map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
+          </Select>
+          <Select value={assignForm.classId} onChange={(e) => setAssignForm({ ...assignForm, classId: e.target.value, sectionId: "", subjectId: "" })} required>
+            <option value="">Select Class</option>
+            {classes.map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
+          </Select>
+          <Select value={assignForm.sectionId} onChange={(e) => setAssignForm({ ...assignForm, sectionId: e.target.value })} required>
+            <option value="">Select Section</option>
+            {sections.filter((s) => !assignForm.classId || !s.classId || s.classId === assignForm.classId).map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
+          </Select>
+          <Select value={assignForm.subjectId} onChange={(e) => setAssignForm({ ...assignForm, subjectId: e.target.value })} required>
+            <option value="">Select Subject</option>
+            {subjects.filter((s) => !assignForm.classId || !s.classId || s.classId === assignForm.classId).map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
+          </Select>
           <Select value={assignForm.teacherId} onChange={(e) => setAssignForm({ ...assignForm, teacherId: e.target.value })} required>
             <option value="">Select Teacher</option>
             {teachers.map((t) => <option key={t._id} value={t._id}>{t.name} ({t.employeeId})</option>)}
