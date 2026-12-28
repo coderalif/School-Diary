@@ -472,8 +472,6 @@ export async function runSchoolAssistant(
     intents,
   });
 
-  await reserveAiQuota(session.userId);
-
   const generatedAt = new Date().toISOString();
   const routes = getSuggestedRoutesForRole(session.role, intents);
   const followUps = getFollowUpSuggestions(session.role, intents);
@@ -503,6 +501,7 @@ export async function runSchoolAssistant(
     };
   } else {
     try {
+      await reserveAiQuota(session.userId);
       const reply = await completeWithGateway(
         buildAssistantSystemPrompt(session.role),
         JSON.stringify({

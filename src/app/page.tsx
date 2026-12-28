@@ -191,6 +191,14 @@ export default function HomePage({
       <main>
         {/* ── Hero ── */}
         <section className="hero-surface relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[url('/images/hero-campus.jpg')] bg-cover bg-center opacity-[0.22] grayscale-[15%] dark:opacity-[0.14]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/45 via-background/70 to-background"
+          />
           <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-24 text-center sm:px-6 lg:pt-28">
             {/* Headline */}
             <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl lg:leading-[1.08]">

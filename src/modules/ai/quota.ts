@@ -51,8 +51,8 @@ export async function reserveAiQuota(userId: string): Promise<void> {
   const dateKey = toDhakaDateKey();
   const expiresAt = new Date(Date.now() + 36 * 60 * 60 * 1000);
 
-  const userLimit = Math.max(1, Number(process.env.AI_PER_USER_DAILY_LIMIT || "5"));
-  const globalLimit = Math.max(1, Number(process.env.AI_GLOBAL_DAILY_LIMIT || "30"));
+  const userLimit = Math.max(1, Number(process.env.AI_PER_USER_DAILY_LIMIT || "40"));
+  const globalLimit = Math.max(1, Number(process.env.AI_GLOBAL_DAILY_LIMIT || "300"));
 
   const userCounter = await AiQuotaModel.findOneAndUpdate(
     { key: `user:${userId}`, dateKey },

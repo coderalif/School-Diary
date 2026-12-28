@@ -271,5 +271,13 @@ describe("School Diary Assistant — Multilingual, RBAC Routes & Safety", () => 
       intents: ["knowledge"],
     });
     assert.ok(knowledgeFallback.answer.includes("Study Planner"));
+
+    const studentHelp = buildDeterministicAssistantFallback({
+      question: "আমার ক্লাস রুটিন বা রেজাল্ট কীভাবে দেখবো?",
+      role: "STUDENT",
+      facts: [],
+      intents: ["troubleshoot", "routine", "exams"],
+    });
+    assert.ok(studentHelp.answer.includes("Results"));
   });
 });
