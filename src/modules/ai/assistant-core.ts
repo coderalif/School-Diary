@@ -465,12 +465,13 @@ export function buildDeterministicAssistantFallback(options: {
   const routes = getSuggestedRoutesForRole(options.role, options.intents);
   const followUps = getFollowUpSuggestions(options.role, options.intents);
 
+  const isBanglaScript = /[\u0980-\u09FF]/.test(options.question);
+
   // Friendly casual chat fallback (supports English, বাংলা, Banglish)
   if (
     options.intents.includes("chat") &&
     options.intents.length === 1
   ) {
-    const isBanglaScript = /[\u0980-\u09FF]/.test(options.question);
     const isBanglish = /\b(kemon|tumi|ki|parbe|acho|amar|valo|dhonnobad|salam)\b/i.test(options.question);
     const greeting = isBanglaScript
       ? "হ্যালো! আমি Schoora AI (School Diary) — আপনার পড়াশোনা, বিজ্ঞান, গণিত, প্রোগ্রামিং, স্কুল রেকর্ড কিংবা যেকোনো সমস্যা সমাধানে ধাপে ধাপে সাহায্য করতে প্রস্তুত। কী জানতে চান বলুন!"
@@ -495,8 +496,9 @@ export function buildDeterministicAssistantFallback(options: {
     if (articles.length > 0) {
       const top = articles[0];
       const stepsText = top.steps.map((s, idx) => `${idx + 1}. ${s}`).join("\n");
+      const heading = isBanglaScript ? "ধাপে ধাপে সমাধান:" : "Step-by-step solution:";
       return {
-        answer: `${top.summary}\n\nStep-by-step solution:\n${stepsText}`,
+        answer: `${top.summary}\n\n${heading}\n${stepsText}`,
         highlights: options.facts.slice(0, 3).map((f) => ({
           text: f.text,
           evidenceIds: [f.id],
@@ -564,7 +566,9 @@ export function buildDeterministicAssistantFallback(options: {
   const summaryParts = options.facts.slice(0, 2).map((f) => f.text);
 
   return {
-    answer: `Verified school summary (${options.facts.length} records): ${summaryParts.join(" ")}`,
+    answer: isBanglaScript
+      ? `যাচাইকৃত স্কুল তথ্য (${options.facts.length}টি): ${summaryParts.join(" ")}`
+      : `Verified school summary (${options.facts.length} records): ${summaryParts.join(" ")}`,
     highlights: options.facts.slice(0, 5).map((f) => ({
       text: f.text,
       evidenceIds: [f.id],

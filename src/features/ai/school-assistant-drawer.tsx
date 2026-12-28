@@ -136,12 +136,20 @@ interface ChildOption {
   name: string;
 }
 
+interface SpeechRecognitionResultEvent {
+  resultIndex?: number;
+  results: ArrayLike<{
+    isFinal?: boolean;
+    0: { transcript: string };
+  }>;
+}
+
 interface SpeechRecognitionInstance {
   lang: string;
   interimResults: boolean;
   maxAlternatives: number;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
+  onresult: ((event: SpeechRecognitionResultEvent) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -161,6 +169,8 @@ export function SchoolAssistantWorkspace({
   const [input, setInput] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [listening, setListening] = React.useState(false);
+  const [voiceLang, setVoiceLang] = React.useState<"bn-BD" | "en-US">("bn-BD");
+  const [autoSpeak, setAutoSpeak] = React.useState(false);
   const [speakingId, setSpeakingId] = React.useState<string | null>(null);
   const [turns, setTurns] = React.useState<ChatTurn[]>([]);
   const [children, setChildren] = React.useState<ChildOption[]>([]);
@@ -290,11 +300,15 @@ export function SchoolAssistantWorkspace({
         );
         return;
       }
+      const result = json.data as SchoolAssistantResult;
       setTurns((prev) =>
         prev.map((t) =>
-          t.id === turnId ? { ...t, response: json.data as SchoolAssistantResult } : t
+          t.id === turnId ? { ...t, response: result } : t
         )
       );
+      if (autoSpeak) {
+        toggleReadAloud(turnId, result.output.answer);
+      }
     } catch {
       setTurns((prev) =>
         prev.map((t) =>
@@ -322,26 +336,62 @@ export function SchoolAssistantWorkspace({
       toast({
         type: "error",
         title: "Voice input unsupported",
-        description: "Your browser does not support voice recognition. Please type your question.",
+        description: "Please use Google Chrome or Microsoft Edge for voice input.",
       });
       return;
     }
 
     const rec = new SpeechRec();
-    rec.lang = "en-US";
-    rec.interimResults = false;
+    rec.lang = voiceLang;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
+    const baseText = input.trim();
     rec.onresult = (event) => {
-      const spoken = event.results[0]?.[0]?.transcript ?? "";
-      if (spoken.trim()) {
-        setInput((prev) => (prev ? `${prev} ${spoken.trim()}` : spoken.trim()));
+      let full = "";
+      for (let i = 0; i < event.results.length; i++) {
+        full += event.results[i]?.[0]?.transcript ?? "";
+      }
+      const spoken = full.trim();
+      if (spoken) {
+        setInput(baseText ? `${baseText} ${spoken}` : spoken);
       }
     };
-    rec.onerror = () => setListening(false);
+    rec.onerror = (ev) => {
+      setListening(false);
+      const code = ev?.error ?? "";
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        toast({
+          type: "error",
+          title: "Microphone permission blocked",
+          description: "Click the lock/mic icon in your browser address bar to allow microphone access.",
+        });
+      } else if (code === "audio-capture") {
+        toast({
+          type: "error",
+          title: "No microphone found",
+          description: "Check your microphone connection and try again.",
+        });
+      } else if (code === "no-speech") {
+        toast({
+          type: "error",
+          title: "No speech detected",
+          description: "Please speak clearly into your microphone.",
+        });
+      }
+    };
     rec.onend = () => setListening(false);
     recognitionRef.current = rec;
-    setListening(true);
-    rec.start();
+    try {
+      setListening(true);
+      rec.start();
+    } catch {
+      setListening(false);
+      toast({
+        type: "error",
+        title: "Could not start voice input",
+        description: "Please check microphone permissions in your browser.",
+      });
+    }
   };
 
   const toggleReadAloud = (id: string, text: string) => {
@@ -355,7 +405,14 @@ export function SchoolAssistantWorkspace({
       return;
     }
     window.speechSynthesis.cancel();
+    const isBangla = /[\u0980-\u09FF]/.test(text);
+    const targetLang = isBangla ? "bn-BD" : "en-US";
     const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = targetLang;
+    const voices = window.speechSynthesis.getVoices();
+    const matchedVoice =
+      voices.find((v) => v.lang.toLowerCase().startsWith(isBangla ? "bn" : "en")) ?? null;
+    if (matchedVoice) utterance.voice = matchedVoice;
     utterance.onend = () => setSpeakingId((curr) => (curr === id ? null : curr));
     utterance.onerror = () => setSpeakingId((curr) => (curr === id ? null : curr));
     setSpeakingId(id);
@@ -916,18 +973,66 @@ export function SchoolAssistantWorkspace({
           e.preventDefault();
           void askAssistant(input);
         }}
-        className="shrink-0 border-t border-border bg-card p-4"
+        className="shrink-0 space-y-2 border-t border-border bg-card p-3.5 sm:p-4"
       >
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center gap-1.5">
+            <span className="text-muted-foreground">Voice:</span>
+            <button
+              type="button"
+              onClick={() => setVoiceLang("bn-BD")}
+              className={`rounded-md border px-2 py-0.5 font-semibold transition-colors cursor-pointer ${
+                voiceLang === "bn-BD"
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              বাংলা
+            </button>
+            <button
+              type="button"
+              onClick={() => setVoiceLang("en-US")}
+              className={`rounded-md border px-2 py-0.5 font-semibold transition-colors cursor-pointer ${
+                voiceLang === "en-US"
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              English
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAutoSpeak((v) => !v)}
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+              autoSpeak
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border bg-background text-muted-foreground hover:text-foreground"
+            }`}
+            title="Automatically read AI replies aloud"
+          >
+            {autoSpeak ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
+            Auto-Speak
+          </button>
+        </div>
+        {listening && (
+          <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-medium text-destructive">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-destructive" />
+            <span>
+              Listening ({voiceLang === "bn-BD" ? "বাংলা" : "English"})... Speak now, then click Mic to stop.
+            </span>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={toggleVoiceInput}
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
               listening
                 ? "border-destructive bg-destructive/10 text-destructive"
                 : "border-border bg-background text-muted-foreground hover:text-foreground"
             }`}
-            title={listening ? "Stop voice input" : "Speak question"}
+            title={listening ? "Stop voice input" : `Speak in ${voiceLang === "bn-BD" ? "বাংলা" : "English"}`}
             aria-label={listening ? "Stop voice input" : "Speak question"}
           >
             {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -935,7 +1040,7 @@ export function SchoolAssistantWorkspace({
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Chat, troubleshoot an issue, or ask in EN / বাংলা / Banglish..."
+            placeholder="Chat, troubleshoot an issue, or speak in EN / বাংলা..."
             aria-label="Ask School Diary AI Assistant"
             disabled={busy}
           />
