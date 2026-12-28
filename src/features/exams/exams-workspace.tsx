@@ -21,7 +21,7 @@ interface ReportCardData {
   marks: { _id: string; subjectId: string; obtainedMarks: number; maxMarks: number; grade: string; gradePoint: number; isAbsent: boolean; }[];
   gpa: number; passedAll: boolean;
 }
-interface RefOption { _id: string; name: string; studentId?: string; currentEnrollment?: { classId?: string; rollNo?: number } | null; }
+interface RefOption { _id: string; name: string; studentId?: string; classId?: string; isActive?: boolean; currentEnrollment?: { classId?: string; rollNo?: number } | null; }
 
 const DEFAULT_BD_SCALE = [
   { minPercentage: 80, maxPercentage: 100, grade: "A+", gradePoint: 5.0 },
@@ -73,7 +73,15 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
 
   React.useEffect(() => {
     let active = true;
-    fetchAll().then((d) => { if (!active) return; setExams(d.exams); setSessions(d.sessions); setClasses(d.classes); setSubjects(d.subjects); setStudents(d.students); })
+    fetchAll().then((d) => {
+      if (!active) return;
+      setExams(d.exams); setSessions(d.sessions); setClasses(d.classes); setSubjects(d.subjects); setStudents(d.students);
+      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      if (defaultSessionId) {
+        setExamForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
+        setMarksForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
+      }
+    })
       .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Failed to load exams."); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
@@ -247,9 +255,13 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
               <CardTitle>Progress Report — {reportCard.exam.name}</CardTitle>
               <CardDescription className="tabular-nums">Student: {reportCard.student.name} ({reportCard.student.studentId}) · Roll: {reportCard.student.rollNo ?? "—"}</CardDescription>
             </div>
-            <div className="flex items-center gap-2 print:hidden">
-              <Badge variant={reportCard.passedAll ? "success" : "destructive"} className="tabular-nums">GPA: {reportCard.gpa.toFixed(2)}</Badge>
-              <Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print</Button>
+            <div className="flex items-center gap-2">
+              <Badge variant={reportCard.passedAll ? "success" : "destructive"} className="tabular-nums">
+                GPA: {reportCard.gpa.toFixed(2)} · {reportCard.passedAll ? "PASS" : "FAIL"}
+              </Badge>
+              <Button size="sm" variant="outline" className="print:hidden" onClick={() => window.print()}>
+                <Printer className="h-4 w-4" /> Print
+              </Button>
             </div>
           </CardHeader>
           <CardContent>
@@ -317,19 +329,23 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
             <option value="">Select Session</option>
             {sessions.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
           </Select>
-          <Select value={marksForm.classId} onChange={(e) => setMarksForm({ ...marksForm, classId: e.target.value })} required>
+          <Select value={marksForm.classId} onChange={(e) => setMarksForm({ ...marksForm, classId: e.target.value, subjectId: "", studentId: "" })} required>
             <option value="">Select Class</option>
             {classes.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
           </Select>
           <Select value={marksForm.subjectId} onChange={(e) => setMarksForm({ ...marksForm, subjectId: e.target.value })} required>
             <option value="">Select Subject</option>
-            {subjects.map((sub) => <option key={sub._id} value={sub._id}>{sub.name}</option>)}
+            {subjects
+              .filter((sub) => !marksForm.classId || !sub.classId || sub.classId === marksForm.classId)
+              .map((sub) => <option key={sub._id} value={sub._id}>{sub.name}</option>)}
           </Select>
           {!bulkMode ? (
             <>
               <Select value={marksForm.studentId} onChange={(e) => setMarksForm({ ...marksForm, studentId: e.target.value })} required>
                 <option value="">Select Student</option>
-                {students.map((st) => <option key={st._id} value={st._id}>{st.studentId} — {st.name}</option>)}
+                {students
+                  .filter((st) => !marksForm.classId || !st.currentEnrollment?.classId || st.currentEnrollment.classId === marksForm.classId)
+                  .map((st) => <option key={st._id} value={st._id}>{st.studentId} — {st.name}</option>)}
               </Select>
               <div className="grid gap-2 sm:grid-cols-3">
                 {[{ label: "Obtained", key: "obtainedMarks" }, { label: "Max", key: "maxMarks" }, { label: "Pass", key: "passMarks" }].map(({ label, key }) => (
