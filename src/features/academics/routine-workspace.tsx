@@ -10,14 +10,15 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
+import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 
 const DAYS = ["SUN", "MON", "TUE", "WED", "THU"] as const;
 
 interface RoutineSlotItem {
   _id: string; dayOfWeek: (typeof DAYS)[number]; periodNo: number;
-  startTime: string; endTime: string; subjectId: string; teacherId: string; roomNo: string;
+  startTime: string; endTime: string; classId?: string; sectionId?: string;
+  subjectId: string; teacherId: string; roomNo: string;
 }
 interface RefOption { _id: string; name: string; classId?: string; }
 
@@ -33,6 +34,8 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
   const [error,     setError]     = React.useState<string | null>(null);
   const [open,      setOpen]      = React.useState(false);
   const [isSaving,  setIsSaving]  = React.useState(false);
+  const [filterClassId, setFilterClassId] = React.useState("");
+  const [filterSectionId, setFilterSectionId] = React.useState("");
 
   const [form, setForm] = React.useState({ sessionId: "", classId: "", sectionId: "", dayOfWeek: "SUN", periodNo: "1", startTime: "08:30", endTime: "09:15", subjectId: "", teacherId: "", roomNo: "101" });
 
@@ -74,6 +77,18 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
 
   const subjectMap = React.useMemo(() => new Map(subjects.map((s) => [s._id, s.name])), [subjects]);
   const teacherMap = React.useMemo(() => new Map(teachers.map((t) => [t._id, t.name])), [teachers]);
+  const classMap   = React.useMemo(() => new Map(classes.map((c) => [c._id, c.name])), [classes]);
+  const sectionMap = React.useMemo(() => new Map(sections.map((s) => [s._id, s.name])), [sections]);
+
+  const filteredSlots = React.useMemo(
+    () =>
+      slots.filter((s) => {
+        if (filterClassId && s.classId !== filterClassId) return false;
+        if (filterSectionId && s.sectionId !== filterSectionId) return false;
+        return true;
+      }),
+    [slots, filterClassId, filterSectionId]
+  );
 
   const handleAddSlot = async (e: React.FormEvent) => {
     e.preventDefault(); setIsSaving(true);
@@ -110,12 +125,40 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
         />
       </div>
 
-      {isLoading ? <LoadingState message="Loading class routine..." /> : error ? <ErrorState message={error} onRetry={reload} /> : slots.length === 0 ? (
-        <EmptyState title="No routine slots configured" description="Add weekly periods to build the class timetable." icon={<Clock className="h-6 w-6" />} />
+      {classes.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 print:hidden">
+          <Select
+            aria-label="Filter routine by class"
+            className="w-44"
+            value={filterClassId}
+            onChange={(e) => {
+              setFilterClassId(e.target.value);
+              setFilterSectionId("");
+            }}
+          >
+            <option value="">All Classes</option>
+            {classes.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+          </Select>
+          <Select
+            aria-label="Filter routine by section"
+            className="w-44"
+            value={filterSectionId}
+            onChange={(e) => setFilterSectionId(e.target.value)}
+          >
+            <option value="">All Sections</option>
+            {sections
+              .filter((s) => !filterClassId || s.classId === filterClassId)
+              .map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
+          </Select>
+        </div>
+      )}
+
+      {isLoading ? <TableSkeleton /> : error ? <ErrorState message={error} onRetry={reload} /> : filteredSlots.length === 0 ? (
+        <EmptyState title="No routine slots configured" description="Add weekly periods or adjust your class filter to view the timetable." icon={<Clock className="h-6 w-6" />} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 print:grid-cols-5">
           {DAYS.map((day) => {
-            const daySlots = slots.filter((s) => s.dayOfWeek === day).sort((a, b) => a.periodNo - b.periodNo);
+            const daySlots = filteredSlots.filter((s) => s.dayOfWeek === day).sort((a, b) => a.periodNo - b.periodNo);
             return (
               <Card key={day} className="print:shadow-none">
                 <CardHeader className="pb-3">
@@ -128,22 +171,31 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
                   {daySlots.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-border py-3 text-center text-xs text-muted-foreground">No periods</p>
                   ) : (
-                    daySlots.map((slot) => (
-                      <div key={slot._id} className="group rounded-xl border border-border bg-secondary/40 p-3 text-xs transition-colors hover:border-primary/30 hover:bg-primary/5">
-                        <div className="flex items-center justify-between gap-1 mb-1.5">
-                          <Badge variant="default" className="text-[10px] px-1.5 py-0">P{slot.periodNo}</Badge>
-                          <span className="font-mono text-muted-foreground">{slot.startTime}–{slot.endTime}</span>
+                    daySlots.map((slot) => {
+                      const classLabel = slot.classId ? classMap.get(slot.classId) : undefined;
+                      const sectionLabel = slot.sectionId ? sectionMap.get(slot.sectionId) : undefined;
+                      return (
+                        <div key={slot._id} className="group rounded-xl border border-border bg-secondary/40 p-3 text-xs transition-colors hover:border-primary/30 hover:bg-primary/5">
+                          <div className="flex items-center justify-between gap-1 mb-1.5">
+                            <Badge variant="default" className="text-[10px] px-1.5 py-0">P{slot.periodNo}</Badge>
+                            <span className="font-mono text-muted-foreground tabular-nums">{slot.startTime}–{slot.endTime}</span>
+                          </div>
+                          <p className="font-semibold text-foreground leading-snug">{subjectMap.get(slot.subjectId) ?? "Subject"}</p>
+                          {(classLabel || sectionLabel) && (
+                            <p className="mt-0.5 text-[11px] font-medium text-primary">
+                              {classLabel ?? ""}{sectionLabel ? ` · ${sectionLabel}` : ""}
+                            </p>
+                          )}
+                          <p className="mt-0.5 text-muted-foreground">{teacherMap.get(slot.teacherId) ?? "Teacher"}</p>
+                          <p className="text-muted-foreground">Room {slot.roomNo}</p>
+                          {canEdit && (
+                            <button type="button" onClick={() => void handleDeleteSlot(slot._id)} className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-destructive hover:underline print:hidden opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Trash2 className="h-3 w-3" /> Remove
+                            </button>
+                          )}
                         </div>
-                        <p className="font-semibold text-foreground leading-snug">{subjectMap.get(slot.subjectId) ?? "Subject"}</p>
-                        <p className="mt-0.5 text-muted-foreground">{teacherMap.get(slot.teacherId) ?? "Teacher"}</p>
-                        <p className="text-muted-foreground">Room {slot.roomNo}</p>
-                        {canEdit && (
-                          <button type="button" onClick={() => void handleDeleteSlot(slot._id)} className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-destructive hover:underline print:hidden opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Trash2 className="h-3 w-3" /> Remove
-                          </button>
-                        )}
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </CardContent>
               </Card>

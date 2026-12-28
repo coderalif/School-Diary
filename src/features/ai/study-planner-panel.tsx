@@ -2,24 +2,51 @@
 
 import * as React from "react";
 import { Calendar, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
 import { AgentResultCard, type AgentResultPayload } from "@/features/ai/agent-result-card";
 
-export function StudyPlannerPanel() {
-  const [busy,   setBusy]   = React.useState(false);
-  const [error,  setError]  = React.useState<string | null>(null);
+interface LinkedStudentOption {
+  id: string;
+  studentId: string;
+  name: string;
+}
+
+export function StudyPlannerPanel({
+  linkedStudents = [],
+}: {
+  linkedStudents?: LinkedStudentOption[];
+}) {
+  const { toast } = useToast();
+  const [selectedStudentId, setSelectedStudentId] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<AgentResultPayload | null>(null);
+
+  const effectiveStudentId = selectedStudentId || linkedStudents[0]?.id || "";
 
   const handlePlan = async () => {
     setBusy(true);
     setError(null);
     try {
-      const res  = await fetch("/api/v1/agents/study-planner", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
+      const res = await fetch("/api/v1/agents/study-planner", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          effectiveStudentId ? { studentId: effectiveStudentId } : {}
+        ),
+      });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(res.status === 429 ? "Daily AI demo quota reached." : json.error?.message ?? "Could not generate study plan.");
+        throw new Error(
+          res.status === 429
+            ? "Daily AI demo quota reached."
+            : json.error?.message ?? "Could not generate study plan."
+        );
       }
       setResult(json.data);
     } catch (err) {
@@ -38,28 +65,57 @@ export function StudyPlannerPanel() {
               <Calendar className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle className="text-base">Weekly Study Plan &amp; Progress</CardTitle>
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-base">Study Planner &amp; Progress AI Agent</CardTitle>
+                <Badge variant="outline" className="text-[11px]">Bounded AI</Badge>
+              </div>
               <CardDescription className="mt-0.5 text-xs">
-                Prioritizes upcoming homework deadlines and summarizes your attendance and exam progress.
+                Prioritizes upcoming homework deadlines and summarizes attendance and published exam progress from verified school records.
               </CardDescription>
             </div>
           </div>
-          <Button type="button" onClick={handlePlan} isLoading={busy} size="sm" className="shrink-0">
-            <Sparkles className="h-4 w-4" />
-            Plan My Week
-          </Button>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {linkedStudents.length > 1 && (
+              <Select
+                aria-label="Select student for study plan"
+                value={effectiveStudentId}
+                onChange={(e) => setSelectedStudentId(e.target.value)}
+                className="w-48"
+              >
+                {linkedStudents.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name} ({st.studentId})
+                  </option>
+                ))}
+              </Select>
+            )}
+            <Button type="button" onClick={handlePlan} isLoading={busy} size="sm">
+              <Sparkles className="h-4 w-4" />
+              Plan My Week
+            </Button>
+          </div>
         </CardHeader>
         {!result && !error && (
           <CardContent className="pt-0">
             <p className="rounded-xl bg-secondary/50 px-4 py-3 text-xs text-muted-foreground">
-              Click <strong className="text-foreground">Plan My Week</strong> to generate a deadline-sorted checklist from your verified school records.
+              Click <strong className="text-foreground">Plan My Week</strong> to generate a deadline-sorted study checklist from verified school records.
             </p>
           </CardContent>
         )}
       </Card>
 
-      {error  && <ErrorState message={error} onRetry={handlePlan} />}
-      {result && <AgentResultCard title="Weekly Study Plan" result={result} />}
+      {error && <ErrorState message={error} onRetry={handlePlan} />}
+      {result && (
+        <AgentResultCard
+          title="Weekly Study Plan & Progress Brief"
+          result={result}
+          onUseDraft={(text) => {
+            void navigator.clipboard?.writeText(text);
+            toast({ type: "success", title: "Study summary copied" });
+          }}
+        />
+      )}
     </div>
   );
 }

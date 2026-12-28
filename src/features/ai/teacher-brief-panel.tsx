@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Sparkles } from "lucide-react";
 import { toDhakaDateKey } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -58,10 +59,13 @@ export function TeacherBriefPanel() {
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
-              <CardTitle className="text-base">Daily Classroom Brief</CardTitle>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-base">Classroom Brief AI Agent</CardTitle>
+                <Badge variant="outline" className="text-[11px]">Bounded AI</Badge>
+              </div>
               <CardDescription className="mt-0.5 text-xs">
-                Summarizes attendance counts, diary topics, and missing subject entries for your assigned class.
+                Generates a structured daily summary from live attendance counts, diary topics, and missing subject entries.
               </CardDescription>
             </div>
           </div>
