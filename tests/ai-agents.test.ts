@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { runBoundedAgent, validateAgentOutput } from "../src/modules/ai/agent.ts";
+import {
+  buildDeterministicAssistantFallback,
+  classifyAssistantIntent,
+  getSuggestedRoutesForRole,
+  validateAssistantOutput,
+} from "../src/modules/ai/assistant-core.ts";
 import { completeWithGateway, ProviderError } from "../src/modules/ai/gateway.ts";
 
 const sampleFacts = [
@@ -137,5 +143,70 @@ describe("EJP-14 — AI Gateway Retry & 429 Policy", () => {
     );
     assert.equal(retryCalls, 2);
     assert.equal(ok.provider, "groq");
+  });
+});
+
+describe("School Diary Assistant — Multilingual, RBAC Routes & Safety", () => {
+  it("classifies English, Bangla, and Banglish queries cleanly", () => {
+    assert.deepEqual(classifyAssistantIntent("Amar ajker homework ki ki?"), ["diary"]);
+    assert.deepEqual(classifyAssistantIntent("আজকের উপস্থিতি ও নোটিশ দেখাও"), ["attendance", "notices"]);
+    assert.deepEqual(classifyAssistantIntent("Draft a parent notice about fees"), ["billing", "notices", "draft"]);
+    assert.deepEqual(classifyAssistantIntent("Hello assistant"), ["overview"]);
+  });
+
+  it("scopes suggested routes strictly by role", () => {
+    const accRoutes = getSuggestedRoutesForRole("ACCOUNTANT", ["exams", "billing"]);
+    assert.ok(accRoutes.every((r) => r.href.startsWith("/accountant")));
+
+    const stuRoutes = getSuggestedRoutesForRole("STUDENT", ["diary", "billing"]);
+    assert.ok(stuRoutes.every((r) => r.href.startsWith("/student")));
+  });
+
+  it("validates structured assistant output and rejects unknown evidence IDs", () => {
+    const routes = getSuggestedRoutesForRole("TEACHER", ["diary"]);
+    assert.throws(() =>
+      validateAssistantOutput(
+        JSON.stringify({
+          answer: "Here is your summary.",
+          highlights: [{ text: "Invented item", evidenceIds: ["E99"] }],
+        }),
+        sampleFacts,
+        routes
+      )
+    );
+
+    const valid = validateAssistantOutput(
+      JSON.stringify({
+        answer: "22 students are present and Math homework is due 27/12/2026.",
+        highlights: [{ text: "Math Fractions homework", evidenceIds: ["E2"] }],
+        draft: {
+          kind: "diary",
+          title: "Homework Reminder",
+          body: "Please complete Fractions exercises.",
+        },
+      }),
+      sampleFacts,
+      routes
+    );
+    assert.equal(valid.draft?.kind, "diary");
+    assert.equal(valid.highlights[0]?.evidenceIds[0], "E2");
+  });
+
+  it("builds deterministic fallback with draft preview only for authorized staff", () => {
+    const adminFallback = buildDeterministicAssistantFallback({
+      question: "Draft a notice about attendance",
+      role: "SCHOOL_ADMIN",
+      facts: sampleFacts,
+      intents: ["attendance", "draft"],
+    });
+    assert.equal(adminFallback.draft?.kind, "notice");
+
+    const studentFallback = buildDeterministicAssistantFallback({
+      question: "Draft a notice",
+      role: "STUDENT",
+      facts: sampleFacts,
+      intents: ["draft"],
+    });
+    assert.equal(studentFallback.draft, undefined);
   });
 });

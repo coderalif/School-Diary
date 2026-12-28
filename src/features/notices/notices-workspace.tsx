@@ -54,11 +54,27 @@ export function NoticesWorkspace({ canCreate = false }: { canCreate?: boolean })
 
   React.useEffect(() => {
     let active = true;
-    fetchAll().then((d) => { if (!active) return; setNotices(d.notices); setClasses(d.classes); })
+    fetchAll().then((d) => {
+      if (!active) return;
+      setNotices(d.notices); setClasses(d.classes);
+      if (canCreate && typeof window !== "undefined") {
+        const sp = new URLSearchParams(window.location.search);
+        const draftTitle = sp.get("draftTitle");
+        const draftBody = sp.get("draftBody");
+        if (draftTitle || draftBody) {
+          setForm((prev) => ({
+            ...prev,
+            title: draftTitle ?? prev.title,
+            content: draftBody ?? prev.content,
+          }));
+          setOpen(true);
+        }
+      }
+    })
       .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Failed to load notices."); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [fetchAll]);
+  }, [canCreate, fetchAll]);
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault(); setIsSaving(true);

@@ -9,6 +9,7 @@ import { ROLE_NAV_ITEMS, type NavItem } from "@/lib/navigation";
 import { ROLE_METADATA, type UserRole } from "@/types/roles";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Badge } from "@/components/ui/badge";
+import { SchoolAssistantDrawer } from "@/features/ai/school-assistant-drawer";
 
 interface DashboardShellProps {
   role: UserRole;
@@ -186,6 +187,8 @@ export function DashboardShell({
         {/* ── Content ── */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
+
+      <SchoolAssistantDrawer role={role} />
     </div>
   );
 }

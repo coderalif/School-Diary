@@ -73,10 +73,23 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
     fetchAll().then((d) => {
       if (!active) return;
       setEntries(d.entries); setSessions(d.sessions); setClasses(d.classes); setSections(d.sections); setSubjects(d.subjects);
+      if (canPublish && typeof window !== "undefined") {
+        const sp = new URLSearchParams(window.location.search);
+        const draftTitle = sp.get("draftTitle");
+        const draftBody = sp.get("draftBody");
+        if (draftTitle || draftBody) {
+          setForm((prev) => ({
+            ...prev,
+            title: draftTitle ?? prev.title,
+            homework: draftBody ?? prev.homework,
+          }));
+          setCreateOpen(true);
+        }
+      }
     }).catch((err) => { if (active) setError(err instanceof Error ? err.message : "Failed to load diary."); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [fetchAll]);
+  }, [canPublish, fetchAll]);
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault(); setIsSaving(true);
