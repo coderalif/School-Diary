@@ -21,7 +21,7 @@ interface ReportCardData {
   marks: { _id: string; subjectId: string; obtainedMarks: number; maxMarks: number; grade: string; gradePoint: number; isAbsent: boolean; }[];
   gpa: number; passedAll: boolean;
 }
-interface RefOption { _id: string; name: string; studentId?: string; }
+interface RefOption { _id: string; name: string; studentId?: string; currentEnrollment?: { classId?: string; rollNo?: number } | null; }
 
 const DEFAULT_BD_SCALE = [
   { minPercentage: 80, maxPercentage: 100, grade: "A+", gradePoint: 5.0 },
@@ -49,6 +49,8 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
 
   const [examForm,  setExamForm]  = React.useState({ sessionId: "", name: "", examType: "half_yearly", startDate: "", endDate: "" });
   const [marksForm, setMarksForm] = React.useState({ examId: "", sessionId: "", classId: "", subjectId: "", studentId: "", obtainedMarks: "80", maxMarks: "100", passMarks: "33" });
+  const [bulkMode,  setBulkMode]  = React.useState(false);
+  const [bulkScores, setBulkScores] = React.useState<Record<string, { marks: string; absent: boolean }>>({});
 
   const subjectNameById = React.useMemo(
     () => new Map(subjects.map((s) => [s._id, s.name])),
@@ -104,10 +106,40 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
   const handleEnterMarks = async (e: React.FormEvent) => {
     e.preventDefault(); setIsSaving(true);
     try {
-      const res = await fetch("/api/v1/exams/marks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ examId: marksForm.examId, sessionId: marksForm.sessionId, classId: marksForm.classId, subjectId: marksForm.subjectId, maxMarks: Number(marksForm.maxMarks), passMarks: Number(marksForm.passMarks), entries: [{ studentId: marksForm.studentId, obtainedMarks: Number(marksForm.obtainedMarks), isAbsent: false }] }) });
+      const classStudents = students.filter(
+        (st) => !marksForm.classId || !st.currentEnrollment?.classId || st.currentEnrollment.classId === marksForm.classId
+      );
+      const entries = bulkMode
+        ? classStudents.map((st) => {
+            const row = bulkScores[st._id];
+            return {
+              studentId: st._id,
+              obtainedMarks: row?.absent ? 0 : Number(row?.marks ?? "0"),
+              isAbsent: Boolean(row?.absent),
+            };
+          })
+        : [{ studentId: marksForm.studentId, obtainedMarks: Number(marksForm.obtainedMarks), isAbsent: false }];
+
+      if (entries.length === 0) {
+        throw new Error("Select a class with enrolled students.");
+      }
+
+      const res = await fetch("/api/v1/exams/marks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          examId: marksForm.examId,
+          sessionId: marksForm.sessionId,
+          classId: marksForm.classId,
+          subjectId: marksForm.subjectId,
+          maxMarks: Number(marksForm.maxMarks),
+          passMarks: Number(marksForm.passMarks),
+          entries,
+        }),
+      });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error?.message ?? "Marks entry failed.");
-      toast({ type: "success", title: "Marks saved & GPA computed" }); setMarksOpen(false);
+      toast({ type: "success", title: `Saved marks for ${entries.length} student(s) & computed GPA` }); setMarksOpen(false);
     } catch (err) { toast({ type: "error", title: "Marks entry failed", description: err instanceof Error ? err.message : "Error" }); }
     finally { setIsSaving(false); }
   };
@@ -269,6 +301,14 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
 
       <Dialog open={marksOpen} onClose={() => setMarksOpen(false)} title="Enter Student Marks">
         <form onSubmit={handleEnterMarks} className="space-y-3">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={!bulkMode ? "default" : "outline"} onClick={() => setBulkMode(false)}>
+              Single Student
+            </Button>
+            <Button type="button" size="sm" variant={bulkMode ? "default" : "outline"} onClick={() => setBulkMode(true)}>
+              Bulk Class Entry
+            </Button>
+          </div>
           <Select value={marksForm.examId} onChange={(e) => setMarksForm({ ...marksForm, examId: e.target.value })} required>
             <option value="">Select Exam</option>
             {exams.map((ex) => <option key={ex._id} value={ex._id}>{ex.name}</option>)}
@@ -285,18 +325,68 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
             <option value="">Select Subject</option>
             {subjects.map((sub) => <option key={sub._id} value={sub._id}>{sub.name}</option>)}
           </Select>
-          <Select value={marksForm.studentId} onChange={(e) => setMarksForm({ ...marksForm, studentId: e.target.value })} required>
-            <option value="">Select Student</option>
-            {students.map((st) => <option key={st._id} value={st._id}>{st.studentId} — {st.name}</option>)}
-          </Select>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {[{ label: "Obtained", key: "obtainedMarks" }, { label: "Max", key: "maxMarks" }, { label: "Pass", key: "passMarks" }].map(({ label, key }) => (
-              <div key={key} className="space-y-1.5">
-                <Label>{label}</Label>
-                <Input type="number" value={marksForm[key as keyof typeof marksForm]} onChange={(e) => setMarksForm({ ...marksForm, [key]: e.target.value })} required />
+          {!bulkMode ? (
+            <>
+              <Select value={marksForm.studentId} onChange={(e) => setMarksForm({ ...marksForm, studentId: e.target.value })} required>
+                <option value="">Select Student</option>
+                {students.map((st) => <option key={st._id} value={st._id}>{st.studentId} — {st.name}</option>)}
+              </Select>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {[{ label: "Obtained", key: "obtainedMarks" }, { label: "Max", key: "maxMarks" }, { label: "Pass", key: "passMarks" }].map(({ label, key }) => (
+                  <div key={key} className="space-y-1.5">
+                    <Label>{label}</Label>
+                    <Input type="number" value={marksForm[key as keyof typeof marksForm]} onChange={(e) => setMarksForm({ ...marksForm, [key]: e.target.value })} required />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          ) : (
+            <div className="space-y-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="space-y-1.5"><Label>Max Marks</Label><Input type="number" value={marksForm.maxMarks} onChange={(e) => setMarksForm({ ...marksForm, maxMarks: e.target.value })} required /></div>
+                <div className="space-y-1.5"><Label>Pass Marks</Label><Input type="number" value={marksForm.passMarks} onChange={(e) => setMarksForm({ ...marksForm, passMarks: e.target.value })} required /></div>
+              </div>
+              <div className="max-h-56 overflow-y-auto rounded-xl border border-border divide-y divide-border">
+                {students
+                  .filter((st) => !marksForm.classId || !st.currentEnrollment?.classId || st.currentEnrollment.classId === marksForm.classId)
+                  .map((st) => {
+                    const row = bulkScores[st._id] ?? { marks: "80", absent: false };
+                    return (
+                      <div key={st._id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                        <span className="truncate font-medium text-foreground">{st.studentId} — {st.name}</span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <label className="inline-flex items-center gap-1 text-muted-foreground">
+                            <input
+                              type="checkbox"
+                              checked={row.absent}
+                              onChange={(e) =>
+                                setBulkScores((prev) => ({
+                                  ...prev,
+                                  [st._id]: { marks: row.marks, absent: e.target.checked },
+                                }))
+                              }
+                            />
+                            Absent
+                          </label>
+                          <Input
+                            type="number"
+                            className="h-8 w-20"
+                            disabled={row.absent}
+                            value={row.marks}
+                            onChange={(e) =>
+                              setBulkScores((prev) => ({
+                                ...prev,
+                                [st._id]: { marks: e.target.value, absent: row.absent },
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setMarksOpen(false)}>Cancel</Button>
             <Button type="submit" isLoading={isSaving}>Save Marks</Button>
