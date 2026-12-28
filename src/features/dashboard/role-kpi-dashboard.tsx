@@ -22,6 +22,7 @@ const PRIORITY_ACTIONS: Partial<Record<UserRole, Array<{ label: string; href: st
   school_admin: [
     { label: "Manage Students", href: "/admin/students" },
     { label: "Academic Setup", href: "/admin/academics" },
+    { label: "Manage Routine", href: "/admin/routine" },
     { label: "Publish Notices", href: "/admin/notices" },
   ],
   accountant: [

@@ -68,6 +68,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: "Structures", href: "/accountant/fee-structures", icon: FileText },
     { label: "Invoices", href: "/accountant/invoices", icon: FileSpreadsheet },
     { label: "Payments", href: "/accountant/payments", icon: CreditCard },
+    { label: "Notices", href: "/accountant/notices", icon: Bell },
   ],
   // Deferred to v2
   principal: [],
