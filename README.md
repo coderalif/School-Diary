@@ -11,7 +11,7 @@ school-diary/
 ├── docs/                           # SRS, Architecture, DB Schema, RBAC, API & Deployment docs
 ├── public/robots.txt               # Disallows crawler access to /api/ and role portals
 ├── scripts/seed.ts                 # Seeds 2 isolated schools with overlapping IDs/roll numbers
-├── tests/                          # 17 suites / 42 automated tests (node --test)
+├── tests/                          # 18 suites / 47 automated tests (node --test)
 └── src/
     ├── proxy.ts                    # Next.js 16 Proxy: scanner/bot block, 1MB cap, IP rate limit, auth gate
     ├── app/
@@ -55,8 +55,9 @@ Run `node --experimental-strip-types scripts/seed.ts` to populate **2 isolated s
 
 - **Core 1 — Teacher Diary & Classroom Brief (`/api/v1/agents/classroom-brief`):** Available on `/teacher` and `/admin`. Reads aggregate attendance counts, diary topics, and missing subject entries for an assigned class/section (zero student PII sent to external providers) and generates a reviewable brief with `E1..En` evidence links.
 - **Core 2 — Study Planner & Parent Progress (`/api/v1/agents/study-planner`):** Available on `/student` and `/parent`. Enforces strict student/guardian ownership, supports multi-child selection for parents, sorts assignments by deadline, and summarizes attendance and published exam progress.
-- **Unified Role-Aware Operating Assistant (`/api/v1/agents/assistant`):** Available across every authenticated workspace via the floating **School AI** drawer. Understands English, বাংলা, and Banglish queries, queries only role-authorized school records, supports voice dictation (`SpeechRecognition`), and hands off Notice/Diary drafts directly to existing editors for human review before publishing.
-- **Safety & Fallback:** Allowlisted providers (`openrouter/free`, `groq`, `nvidia`, `gemini`, `ollama`), `8s` timeout, `450` max tokens, persistent MongoDB daily quotas (`AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT`), and labeled deterministic fallback when `AI_AGENTS_ENABLED=false` or a provider fails.
+- **Unified Role-Aware Operating Assistant — Schoora AI (`/api/v1/agents/assistant` & `/assistant`):** Available across every authenticated workspace via the floating **Ask Schoora AI** drawer or full `/assistant` workspace. Understands English, বাংলা, and Banglish queries, queries only role-authorized school records, supports bilingual voice dictation (`SpeechRecognition`) and playback (`speechSynthesis`), and hands off Notice/Diary drafts for explicit human confirmation before publishing.
+- **Safety & Fallback:** Allowlisted providers (`openrouter/free`, `groq`, `nvidia`, `gemini`, `ollama`), `8s` timeout, `750` max tokens, persistent MongoDB daily quotas (`AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT`), and labeled deterministic fallback when `AI_AGENTS_ENABLED=false` or a provider fails.
+- **Known Limitations:** Low-volume prototype using seeded synthetic demo data; external SMS/Push gateway is optional (in-app notices work without it); voice input relies on browser `SpeechRecognition` (Chrome/Edge) and requires user microphone permission.
 
 ---
 
@@ -69,7 +70,7 @@ Run `node --experimental-strip-types scripts/seed.ts` to populate **2 isolated s
 | `PAYMENT_WEBHOOK_SECRET` | For Webhooks | HMAC-SHA256 secret for payment gateway verification & replay checks |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | For Uploads | Signed school logo & attachment uploads |
 | `AI_AGENTS_ENABLED`, `AI_PROVIDER`, `OPENROUTER_API_KEY` | For Live AI | Enable live EJP-14 agents (`false` runs deterministic fallback) |
-| `AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT` | Optional | Daily MongoDB AI quota limits (defaults `5` / `30`) |
+| `AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT` | Optional | Daily MongoDB AI quota limits (defaults `40` / `300`) |
 | `SMS_GATEWAY_API_KEY` | Optional | External SMS adapter key (in-app notices work without it) |
 | `NEXT_PUBLIC_APP_URL` | No | Public deployment URL (defaults `http://localhost:3000`) |
 
@@ -84,7 +85,7 @@ npm run dev
 ```
 
 ```bash
-npm test          # node --test tests/*.test.ts (42 tests across 17 suites)
+npm test          # node --test tests/*.test.ts (47 tests across 18 suites)
 npm run lint      # ESLint
 npm run typecheck # tsc --noEmit
 npm run build     # Next.js 16 production build
