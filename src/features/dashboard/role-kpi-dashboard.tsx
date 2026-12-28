@@ -202,97 +202,193 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
             ))}
           </div>
 
-          {/* Real-Data Analytics Row */}
+          {/* Real-Data SVG Analytics Row */}
           {(trend.length > 0 || billing) && (
             <div className="grid gap-4 lg:grid-cols-2">
-              {trend.length > 0 && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
-                        <CardTitle className="text-base">Recent Attendance Trend</CardTitle>
-                      </div>
-                      <Badge variant="outline" className="tabular-nums">
-                        Last {trend.length} {trend.length === 1 ? "day" : "days"}
-                      </Badge>
-                    </div>
-                    <CardDescription>Live roll-call percentages recorded in database</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {trend.map((pt) => (
-                      <div key={pt.dateKey} className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-foreground tabular-nums">
-                            {formatDateBD(pt.dateKey)}
-                          </span>
-                          <span className="text-muted-foreground tabular-nums">
-                            {pt.present + pt.late}/{pt.total} present ({pt.rate}%)
-                          </span>
+              {trend.length > 0 && (() => {
+                const latest = trend[trend.length - 1];
+                const prev = trend.length > 1 ? trend[trend.length - 2] : null;
+                const delta = prev ? latest.rate - prev.rate : 0;
+                const chartW = Math.max(280, trend.length * 46);
+                const chartH = 128;
+                return (
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
+                          <CardTitle className="text-base">Recent Attendance Trend</CardTitle>
                         </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                          <div
-                            className="h-full rounded-full bg-primary transition-all duration-300"
-                            style={{ width: `${pt.rate}%` }}
-                          />
+                        <div className="flex items-center gap-1.5">
+                          {prev && (
+                            <Badge variant={delta >= 0 ? "success" : "warning"} className="tabular-nums">
+                              {delta >= 0 ? `+${delta}%` : `${delta}%`} vs prev
+                            </Badge>
+                          )}
+                          <Badge variant="outline" className="tabular-nums">
+                            {trend.length} {trend.length === 1 ? "day" : "days"}
+                          </Badge>
                         </div>
                       </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
+                      <CardDescription>Daily roll-call rate across recent recorded dates</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="w-full overflow-x-auto">
+                        <svg
+                          viewBox={`0 0 ${chartW} ${chartH + 24}`}
+                          className="h-40 w-full"
+                          role="img"
+                          aria-label="Attendance percentage trend bar chart"
+                        >
+                          {[25, 50, 75, 100].map((pct) => {
+                            const y = chartH - (pct / 100) * (chartH - 12);
+                            return (
+                              <g key={pct}>
+                                <line
+                                  x1={0}
+                                  y1={y}
+                                  x2={chartW}
+                                  y2={y}
+                                  stroke="currentColor"
+                                  strokeOpacity={0.1}
+                                  strokeDasharray="3 3"
+                                />
+                              </g>
+                            );
+                          })}
+                          {trend.map((pt, i) => {
+                            const colW = chartW / trend.length;
+                            const barW = Math.min(28, colW * 0.52);
+                            const barH = Math.max(4, (pt.rate / 100) * (chartH - 16));
+                            const x = i * colW + (colW - barW) / 2;
+                            const y = chartH - barH;
+                            const shortDay = pt.dateKey.slice(5);
+                            return (
+                              <g key={pt.dateKey}>
+                                <title>
+                                  {formatDateBD(pt.dateKey)}: {pt.present + pt.late}/{pt.total} present ({pt.rate}%)
+                                </title>
+                                <rect
+                                  x={x}
+                                  y={y}
+                                  width={barW}
+                                  height={barH}
+                                  rx={5}
+                                  className="fill-primary"
+                                  opacity={i === trend.length - 1 ? 1 : 0.72}
+                                />
+                                <text
+                                  x={x + barW / 2}
+                                  y={Math.max(10, y - 5)}
+                                  textAnchor="middle"
+                                  className="fill-foreground text-[10px] font-semibold"
+                                >
+                                  {pt.rate}%
+                                </text>
+                                <text
+                                  x={x + barW / 2}
+                                  y={chartH + 16}
+                                  textAnchor="middle"
+                                  className="fill-muted-foreground text-[10px]"
+                                >
+                                  {shortDay}
+                                </text>
+                              </g>
+                            );
+                          })}
+                        </svg>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })()}
 
-              {billing && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Wallet className="h-4 w-4 text-primary" aria-hidden="true" />
-                        <CardTitle className="text-base">BDT Fee Collection Summary</CardTitle>
+              {billing && (() => {
+                const radius = 36;
+                const circumference = 2 * Math.PI * radius;
+                const strokeOffset = circumference - (collectionPct / 100) * circumference;
+                return (
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Wallet className="h-4 w-4 text-primary" aria-hidden="true" />
+                          <CardTitle className="text-base">BDT Fee Collection Summary</CardTitle>
+                        </div>
+                        <Badge variant={collectionPct >= 80 ? "success" : "warning"} className="tabular-nums">
+                          {collectionPct}% Collected
+                        </Badge>
                       </div>
-                      <Badge variant={collectionPct >= 80 ? "success" : "warning"} className="tabular-nums">
-                        {collectionPct}% Collected
-                      </Badge>
-                    </div>
-                    <CardDescription>Calculated from verified BDT invoice ledger</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-sm tabular-nums">
-                        <span className="text-muted-foreground">Collected</span>
-                        <span className="font-semibold text-foreground">
-                          {formatBDTFromPaisa(billing.collectedPaisa)} / {formatBDTFromPaisa(billing.billedPaisa)}
-                        </span>
+                      <CardDescription>Tuition &amp; fee collection across active invoices</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="flex items-center gap-5">
+                        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+                          <svg viewBox="0 0 96 96" className="h-24 w-24 -rotate-90" aria-hidden="true">
+                            <circle
+                              cx="48"
+                              cy="48"
+                              r={radius}
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="9"
+                              className="text-secondary"
+                            />
+                            <circle
+                              cx="48"
+                              cy="48"
+                              r={radius}
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="9"
+                              strokeLinecap="round"
+                              strokeDasharray={circumference}
+                              strokeDashoffset={strokeOffset}
+                              className="text-emerald-500 transition-all duration-500"
+                            />
+                          </svg>
+                          <span className="absolute text-sm font-bold text-foreground tabular-nums">
+                            {collectionPct}%
+                          </span>
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1.5 text-sm tabular-nums">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-muted-foreground">Collected</span>
+                            <span className="font-semibold text-foreground">{formatBDTFromPaisa(billing.collectedPaisa)}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-muted-foreground">Outstanding</span>
+                            <span className="font-semibold text-foreground">{formatBDTFromPaisa(billing.duePaisa)}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 border-t border-border pt-1.5 text-xs">
+                            <span className="text-muted-foreground">Total Billed</span>
+                            <span className="font-medium text-foreground">{formatBDTFromPaisa(billing.billedPaisa)}</span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
-                        <div
-                          className="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                          style={{ width: `${collectionPct}%` }}
-                        />
-                      </div>
-                    </div>
 
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
-                        <p className="text-[11px] text-muted-foreground">Paid</p>
-                        <p className="text-base font-bold text-foreground tabular-nums">{billing.paidCount}</p>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                          <p className="text-[11px] text-muted-foreground">Paid</p>
+                          <p className="text-base font-bold text-foreground tabular-nums">{billing.paidCount}</p>
+                        </div>
+                        <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                          <p className="text-[11px] text-muted-foreground">Partial</p>
+                          <p className="text-base font-bold text-foreground tabular-nums">{billing.partialCount}</p>
+                        </div>
+                        <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                          <p className="text-[11px] text-muted-foreground">Unpaid</p>
+                          <p className="text-base font-bold text-foreground tabular-nums">{billing.unpaidCount}</p>
+                        </div>
+                        <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                          <p className="text-[11px] text-muted-foreground">Pending</p>
+                          <p className="text-base font-bold text-foreground tabular-nums">{billing.pendingApprovalCount}</p>
+                        </div>
                       </div>
-                      <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
-                        <p className="text-[11px] text-muted-foreground">Partial</p>
-                        <p className="text-base font-bold text-foreground tabular-nums">{billing.partialCount}</p>
-                      </div>
-                      <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
-                        <p className="text-[11px] text-muted-foreground">Unpaid</p>
-                        <p className="text-base font-bold text-foreground tabular-nums">{billing.unpaidCount}</p>
-                      </div>
-                      <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
-                        <p className="text-[11px] text-muted-foreground">Pending</p>
-                        <p className="text-base font-bold text-foreground tabular-nums">{billing.pendingApprovalCount}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+                    </CardContent>
+                  </Card>
+                );
+              })()}
             </div>
           )}
         </div>

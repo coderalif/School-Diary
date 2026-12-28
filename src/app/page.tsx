@@ -34,42 +34,42 @@ const FEATURES = [
     icon: NotebookPen,
     title: "Digital Diary & Homework",
     description:
-      "Teachers publish daily classwork and assignments. Students submit, parents monitor — all in one place.",
+      "Teachers publish daily classwork and assignments once per section. Students and parents track every subject clearly by date.",
   },
   {
     icon: CalendarCheck,
-    title: "Zero-Duplicate Attendance",
+    title: "Morning & Day Shift Attendance",
     description:
-      "Class-wise daily attendance with Asia/Dhaka date boundary enforcement and leave workflows.",
+      "Class-wise daily attendance aligned to Bangladeshi school shifts and Asia/Dhaka dates with approved leave tracking.",
   },
   {
     icon: GraduationCap,
-    title: "Flexible Exams & Grading",
+    title: "Exams, Grading & GPA 5.00",
     description:
-      "Configurable BD grading scale, automated GPA, report cards, and controlled result publication.",
+      "Configurable grading scale, bulk mark entry, automated GPA calculation, and print-ready official report cards.",
   },
   {
     icon: ShieldCheck,
-    title: "10-Role RBAC Isolation",
+    title: "Private, Role-Separated Portals",
     description:
-      "Server-enforced role separation. Parents only see their own children. No data leaks between schools.",
+      "Parents see only their own children’s attendance, diaries, results, and BDT tuition receipts — strictly separated per school.",
   },
 ];
 
 const ROLES: Array<{ key: UserRole; icon: LucideIcon }> = [
-  { key: "super_admin", icon: Shield },
   { key: "school_admin", icon: Building2 },
   { key: "teacher", icon: BookOpen },
   { key: "accountant", icon: Wallet },
   { key: "parent", icon: Users },
   { key: "student", icon: GraduationCap },
+  { key: "super_admin", icon: Shield },
 ];
 
 const STATS = [
-  { value: "10", label: "User Roles" },
-  { value: "BDT ৳", label: "Native Currency" },
-  { value: "Asia/Dhaka", label: "Timezone" },
-  { value: "MongoDB", label: "Database" },
+  { value: "Class 1–12", label: "Bangla & English Medium" },
+  { value: "BDT ৳", label: "Tuition & Fee Receipts" },
+  { value: "GPA 5.00", label: "Grading & Transcripts" },
+  { value: "Morning & Day", label: "Shift-Aware Routines" },
 ];
 
 /* ─────────────────────────────────────────────────────────
@@ -198,8 +198,7 @@ export default function HomePage({
               <span className="gradient-text">built for Bangladesh</span>
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-              Digital diary, attendance, exams, BDT billing, and 10-role portals
-              — all in one unified workspace. No spreadsheets, no paper diaries.
+              Daily class diaries, shift attendance, term report cards, and BDT tuition ledgers — all in one clear workspace for teachers, parents, students, and administrators.
             </p>
 
             {/* CTAs */}
@@ -228,8 +227,8 @@ export default function HomePage({
             <div className="mt-10 flex flex-wrap items-center justify-center gap-5 text-xs text-muted-foreground">
               {[
                 { icon: CheckCircle2, text: "Bangla & English Medium" },
-                { icon: Lock, text: "Server-Enforced RBAC" },
-                { icon: Sparkles, text: "AI Study & Classroom Briefs" },
+                { icon: Lock, text: "Private Parent & Student Access" },
+                { icon: Sparkles, text: "Role-Aware School AI Assistant" },
               ].map(({ icon: Icon, text }) => (
                 <span key={text} className="inline-flex items-center gap-1.5">
                   <Icon className="h-3.5 w-3.5 text-primary" />
@@ -267,8 +266,7 @@ export default function HomePage({
                 Everything your school needs
               </h2>
               <p className="mt-3 text-muted-foreground">
-                Purpose-built for Bangladeshi schools — not a generic Western
-                SaaS.
+                Designed around Bangladeshi school terms, sections, and BDT accounting.
               </p>
             </div>
             <div className="grid gap-px rounded-2xl border border-border bg-border sm:grid-cols-2">
@@ -328,8 +326,7 @@ export default function HomePage({
                 One platform, six role workspaces
               </h2>
               <p className="mt-3 text-muted-foreground">
-                Each role gets an isolated workspace — no cross-contamination of
-                data.
+                Each role sees only its own tools, schedules, and student records.
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
