@@ -1,6 +1,6 @@
 import { connectDB } from "@/lib/db/mongoose";
 import { formatBDTFromPaisa } from "@/lib/utils";
-import { SchoolProfileModel } from "@/modules/academics/models";
+import { HolidayModel, SchoolProfileModel } from "@/modules/academics/models";
 import { MembershipModel } from "@/modules/identity/models";
 import { requireSession } from "@/modules/identity/policy";
 import { DailyAttendanceModel } from "@/modules/attendance/models";
@@ -56,10 +56,19 @@ export interface LinkedStudentSummary {
   name: string;
 }
 
+export interface UpcomingScheduleItem {
+  title: string;
+  startDate: string;
+  endDate: string;
+  daysLeft: number;
+}
+
 export interface DashboardAnalytics {
   attendanceTrend?: AttendanceTrendPoint[];
   billingBreakdown?: BillingBreakdown;
   linkedStudents?: LinkedStudentSummary[];
+  nextExam?: UpcomingScheduleItem | null;
+  nextHoliday?: UpcomingScheduleItem | null;
 }
 
 function buildAttendanceTrend(
@@ -342,7 +351,8 @@ export const dashboardService = {
       studentIds = own ? [String(own._id)] : [];
     }
 
-    const [studentProfiles, enrollments, attRows, invoices, publishedExams] = await Promise.all([
+    const nowDate = new Date();
+    const [studentProfiles, enrollments, attRows, invoices, publishedExams, nextExamDoc, nextHolidayDoc] = await Promise.all([
       studentIds.length > 0
         ? StudentProfileModel.find({ schoolId, _id: { $in: studentIds } })
             .select("_id studentId name")
@@ -370,6 +380,14 @@ export const dashboardService = {
             .lean()
         : Promise.resolve([]),
       ExamModel.countDocuments({ schoolId, isPublished: true }),
+      ExamModel.findOne({ schoolId, endDate: { $gte: nowDate } })
+        .sort({ startDate: 1 })
+        .select("name startDate endDate")
+        .lean<{ name: string; startDate: Date; endDate: Date } | null>(),
+      HolidayModel.findOne({ schoolId, endDate: { $gte: nowDate } })
+        .sort({ startDate: 1 })
+        .select("title startDate endDate")
+        .lean<{ title: string; startDate: Date; endDate: Date } | null>(),
     ]);
 
     // why: Scope diary count strictly to the student's enrolled class/section rather than all school entries.
@@ -385,6 +403,9 @@ export const dashboardService = {
     const attPresent = attRows.filter((r) => r.status === "PRESENT" || r.status === "LATE").length;
     const attPct = attTotal > 0 ? `${Math.round((attPresent / attTotal) * 100)}%` : "—";
     const billingBreakdown = buildBillingBreakdown(invoices, 0);
+
+    const calcDaysLeft = (start: Date) =>
+      Math.max(0, Math.ceil((new Date(start).getTime() - nowDate.getTime()) / (24 * 60 * 60 * 1000)));
 
     return {
       role: session.role,
@@ -402,6 +423,22 @@ export const dashboardService = {
           studentId: s.studentId,
           name: s.name,
         })),
+        nextExam: nextExamDoc
+          ? {
+              title: nextExamDoc.name,
+              startDate: new Date(nextExamDoc.startDate).toISOString(),
+              endDate: new Date(nextExamDoc.endDate).toISOString(),
+              daysLeft: calcDaysLeft(nextExamDoc.startDate),
+            }
+          : null,
+        nextHoliday: nextHolidayDoc
+          ? {
+              title: nextHolidayDoc.title,
+              startDate: new Date(nextHolidayDoc.startDate).toISOString(),
+              endDate: new Date(nextHolidayDoc.endDate).toISOString(),
+              daysLeft: calcDaysLeft(nextHolidayDoc.startDate),
+            }
+          : null,
       },
     };
   },

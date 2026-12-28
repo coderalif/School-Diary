@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BarChart3, TrendingUp, Wallet } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarDays, GraduationCap, TrendingUp, Wallet } from "lucide-react";
 import { formatBDTFromPaisa, formatDateBD } from "@/lib/utils";
 import { ROLE_NAV_ITEMS } from "@/lib/navigation";
 import { ROLE_METADATA, type UserRole } from "@/types/roles";
@@ -86,10 +86,19 @@ interface LinkedStudentSummary {
   name: string;
 }
 
+interface UpcomingScheduleItem {
+  title: string;
+  startDate: string;
+  endDate: string;
+  daysLeft: number;
+}
+
 interface DashboardAnalytics {
   attendanceTrend?: AttendanceTrendPoint[];
   billingBreakdown?: BillingBreakdown;
   linkedStudents?: LinkedStudentSummary[];
+  nextExam?: UpcomingScheduleItem | null;
+  nextHoliday?: UpcomingScheduleItem | null;
 }
 
 export function RoleKpiDashboard({ role }: { role: UserRole }) {
@@ -391,6 +400,54 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
                 );
               })()}
             </div>
+          )}
+        </div>
+      )}
+
+      {/* Real-Data Upcoming Exam & Holiday Strip (Student & Parent) */}
+      {(analytics.nextExam || analytics.nextHoliday) && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {analytics.nextExam && (
+            <Card className="border-primary/25 bg-primary/[0.03]">
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
+                    <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                    Upcoming Exam
+                  </span>
+                  <Badge variant="default" className="tabular-nums">
+                    {analytics.nextExam.daysLeft === 0
+                      ? "In Progress / Today"
+                      : `In ${analytics.nextExam.daysLeft} day${analytics.nextExam.daysLeft === 1 ? "" : "s"}`}
+                  </Badge>
+                </div>
+                <CardTitle className="text-base">{analytics.nextExam.title}</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0 text-xs text-muted-foreground tabular-nums">
+                {formatDateBD(analytics.nextExam.startDate)} – {formatDateBD(analytics.nextExam.endDate)}
+              </CardContent>
+            </Card>
+          )}
+          {analytics.nextHoliday && (
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                    Next Holiday
+                  </span>
+                  <Badge variant="outline" className="tabular-nums">
+                    {analytics.nextHoliday.daysLeft === 0
+                      ? "Today"
+                      : `In ${analytics.nextHoliday.daysLeft} day${analytics.nextHoliday.daysLeft === 1 ? "" : "s"}`}
+                  </Badge>
+                </div>
+                <CardTitle className="text-base">{analytics.nextHoliday.title}</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0 text-xs text-muted-foreground tabular-nums">
+                {formatDateBD(analytics.nextHoliday.startDate)} – {formatDateBD(analytics.nextHoliday.endDate)}
+              </CardContent>
+            </Card>
           )}
         </div>
       )}

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { NotebookPen, Plus, Search, Trash2 } from "lucide-react";
+import { CheckCircle2, Circle, NotebookPen, Plus, Search, Trash2 } from "lucide-react";
 import { formatDateBD, toDhakaDateKey } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +37,35 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
   const [searchQuery, setSearchQuery] = React.useState("");
   const [filterSubjectId, setFilterSubjectId] = React.useState("");
   const [homeworkOnly, setHomeworkOnly] = React.useState(false);
+  const [doneIds, setDoneIds] = React.useState<Record<string, boolean>>({});
+
+  React.useEffect(() => {
+    if (canPublish) return;
+    queueMicrotask(() => {
+      try {
+        const raw = window.localStorage.getItem("sd_hw_done_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw) as Record<string, boolean>;
+          if (parsed && typeof parsed === "object") setDoneIds(parsed);
+        }
+      } catch {
+        // Ignore malformed local state
+      }
+    });
+  }, [canPublish]);
+
+  const toggleHomeworkDone = (id: string) => {
+    setDoneIds((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      if (!next[id]) delete next[id];
+      try {
+        window.localStorage.setItem("sd_hw_done_v1", JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  };
 
   const [form, setForm] = React.useState({
     sessionId: "", classId: "", sectionId: "", subjectId: "",
@@ -122,6 +151,11 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
   const subjectNameById = React.useMemo(() => new Map(subjects.map((s) => [s._id, s.name])), [subjects]);
 
   const todayKey = toDhakaDateKey();
+  const homeworkStats = React.useMemo(() => {
+    const withHw = entries.filter((e) => Boolean(e.homework?.trim()));
+    const completed = withHw.filter((e) => Boolean(doneIds[e._id])).length;
+    return { total: withHw.length, completed, pending: Math.max(0, withHw.length - completed) };
+  }, [doneIds, entries]);
   const filteredEntries = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return entries.filter((e) => {
@@ -150,6 +184,20 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
         <EmptyState title="No diary entries yet" description="Published classwork and homework entries will appear here." icon={<NotebookPen className="h-6 w-6" />} />
       ) : (
         <div className="space-y-4">
+          {!canPublish && homeworkStats.total > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs">
+              <span className="font-medium text-muted-foreground">
+                Homework Progress:{" "}
+                <strong className="text-foreground tabular-nums">{homeworkStats.completed}/{homeworkStats.total}</strong> completed
+              </span>
+              <div className="flex items-center gap-2">
+                <Badge variant={homeworkStats.pending === 0 ? "success" : "warning"} className="tabular-nums">
+                  {homeworkStats.pending === 0 ? "All caught up!" : `${homeworkStats.pending} Pending`}
+                </Badge>
+              </div>
+            </div>
+          )}
+
           {/* Smart Search & Subject Filter */}
           <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
@@ -242,9 +290,32 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
                         </div>
                       )}
                       {entry.homework && (
-                        <div className="rounded-xl bg-primary/5 px-4 py-3 border border-primary/15">
-                          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary/70">Homework</p>
-                          <p className="whitespace-pre-wrap leading-relaxed">{entry.homework}</p>
+                        <div className={`rounded-xl px-4 py-3 border ${doneIds[entry._id] ? "border-emerald-500/30 bg-emerald-500/[0.06]" : "border-primary/15 bg-primary/5"}`}>
+                          <div className="mb-1 flex items-center justify-between gap-2">
+                            <p className={`text-xs font-semibold uppercase tracking-wide ${doneIds[entry._id] ? "text-emerald-600 dark:text-emerald-400" : "text-primary/70"}`}>
+                              Homework {doneIds[entry._id] ? "· Completed" : ""}
+                            </p>
+                            {!canPublish && (
+                              <button
+                                type="button"
+                                onClick={() => toggleHomeworkDone(entry._id)}
+                                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                                  doneIds[entry._id]
+                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                    : "border border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                                }`}
+                              >
+                                {doneIds[entry._id] ? (
+                                  <><CheckCircle2 className="h-3 w-3" /> Done</>
+                                ) : (
+                                  <><Circle className="h-3 w-3" /> Mark Done</>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                          <p className={`whitespace-pre-wrap leading-relaxed ${doneIds[entry._id] ? "line-through opacity-75" : ""}`}>
+                            {entry.homework}
+                          </p>
                         </div>
                       )}
                     </CardContent>
