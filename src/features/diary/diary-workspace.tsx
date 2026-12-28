@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { NotebookPen, Plus, Trash2 } from "lucide-react";
+import { NotebookPen, Plus, Search, Trash2 } from "lucide-react";
 import { formatDateBD, toDhakaDateKey } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,7 @@ interface DiaryEntryItem {
   classId?: string; sectionId?: string; subjectId?: string;
   classwork?: string; homework?: string; lessonNotes?: string; dueDate?: string;
 }
-interface RefOption { _id: string; name: string; classId?: string; }
+interface RefOption { _id: string; name: string; classId?: string; isActive?: boolean; }
 
 export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean }) {
   const { toast } = useToast();
@@ -34,6 +34,9 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
   const [createOpen,setCreateOpen]= React.useState(false);
   const [deleteId, setDeleteId] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [filterSubjectId, setFilterSubjectId] = React.useState("");
+  const [homeworkOnly, setHomeworkOnly] = React.useState(false);
 
   const [form, setForm] = React.useState({
     sessionId: "", classId: "", sectionId: "", subjectId: "",
@@ -73,18 +76,18 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
     fetchAll().then((d) => {
       if (!active) return;
       setEntries(d.entries); setSessions(d.sessions); setClasses(d.classes); setSections(d.sections); setSubjects(d.subjects);
-      if (canPublish && typeof window !== "undefined") {
-        const sp = new URLSearchParams(window.location.search);
-        const draftTitle = sp.get("draftTitle");
-        const draftBody = sp.get("draftBody");
-        if (draftTitle || draftBody) {
-          setForm((prev) => ({
-            ...prev,
-            title: draftTitle ?? prev.title,
-            homework: draftBody ?? prev.homework,
-          }));
-          setCreateOpen(true);
-        }
+      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      const sp = canPublish && typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      const draftTitle = sp?.get("draftTitle");
+      const draftBody = sp?.get("draftBody");
+      setForm((prev) => ({
+        ...prev,
+        sessionId: prev.sessionId || defaultSessionId,
+        title: draftTitle ?? prev.title,
+        homework: draftBody ?? prev.homework,
+      }));
+      if (draftTitle || draftBody) {
+        setCreateOpen(true);
       }
     }).catch((err) => { if (active) setError(err instanceof Error ? err.message : "Failed to load diary."); })
       .finally(() => { if (active) setIsLoading(false); });
@@ -118,6 +121,21 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
   const sectionNameById = React.useMemo(() => new Map(sections.map((s) => [s._id, s.name])), [sections]);
   const subjectNameById = React.useMemo(() => new Map(subjects.map((s) => [s._id, s.name])), [subjects]);
 
+  const todayKey = toDhakaDateKey();
+  const filteredEntries = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return entries.filter((e) => {
+      if (filterSubjectId && e.subjectId !== filterSubjectId) return false;
+      if (homeworkOnly && !e.homework?.trim()) return false;
+      if (q) {
+        const subName = e.subjectId ? subjectNameById.get(e.subjectId)?.toLowerCase() ?? "" : "";
+        const haystack = `${e.title} ${e.classwork ?? ""} ${e.homework ?? ""} ${subName}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [entries, filterSubjectId, homeworkOnly, searchQuery, subjectNameById]);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -131,54 +149,110 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
       {isLoading ? <TableSkeleton /> : error ? <ErrorState message={error} onRetry={reload} /> : entries.length === 0 ? (
         <EmptyState title="No diary entries yet" description="Published classwork and homework entries will appear here." icon={<NotebookPen className="h-6 w-6" />} />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {entries.map((entry) => {
-            const subjectLabel = entry.subjectId ? subjectNameById.get(entry.subjectId) : undefined;
-            const classLabel   = entry.classId ? classNameById.get(entry.classId) : undefined;
-            const sectionLabel = entry.sectionId ? sectionNameById.get(entry.sectionId) : undefined;
-            return (
-              <Card key={entry._id} className="card-interactive hover:border-primary/30">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="outline" className="tabular-nums">{formatDateBD(entry.dateKey)}</Badge>
-                        {subjectLabel && <Badge variant="default">{subjectLabel}</Badge>}
-                        {classLabel && (
-                          <Badge variant="secondary">
-                            {classLabel}{sectionLabel ? ` · ${sectionLabel}` : ""}
-                          </Badge>
+        <div className="space-y-4">
+          {/* Smart Search & Subject Filter */}
+          <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search diary topic, homework, or subject..."
+                aria-label="Search diary entries"
+                className="pl-9"
+              />
+            </div>
+            <Select
+              aria-label="Filter by subject"
+              value={filterSubjectId}
+              onChange={(e) => setFilterSubjectId(e.target.value)}
+              className="sm:w-48"
+            >
+              <option value="">All Subjects</option>
+              {subjects.map((s) => (
+                <option key={s._id} value={s._id}>{s.name}</option>
+              ))}
+            </Select>
+            <button
+              type="button"
+              onClick={() => setHomeworkOnly((v) => !v)}
+              className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                homeworkOnly
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Homework Only
+            </button>
+          </div>
+
+          {filteredEntries.length === 0 ? (
+            <EmptyState
+              title="No matching diary entries"
+              description="Try clearing your search or subject filter."
+              icon={<NotebookPen className="h-6 w-6" />}
+            />
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredEntries.map((entry) => {
+                const subjectLabel = entry.subjectId ? subjectNameById.get(entry.subjectId) : undefined;
+                const classLabel   = entry.classId ? classNameById.get(entry.classId) : undefined;
+                const sectionLabel = entry.sectionId ? sectionNameById.get(entry.sectionId) : undefined;
+                const dueKey = entry.dueDate ? toDhakaDateKey(entry.dueDate) : null;
+                const dueState = dueKey
+                  ? dueKey === todayKey
+                    ? { label: "Due Today", variant: "warning" as const }
+                    : dueKey < todayKey
+                      ? { label: `Past Due (${formatDateBD(entry.dueDate!)})`, variant: "destructive" as const }
+                      : { label: `Due ${formatDateBD(entry.dueDate!)}`, variant: "outline" as const }
+                  : null;
+                return (
+                  <Card key={entry._id} className="card-interactive hover:border-primary/30">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant="outline" className="tabular-nums">{formatDateBD(entry.dateKey)}</Badge>
+                            {subjectLabel && <Badge variant="default">{subjectLabel}</Badge>}
+                            {classLabel && (
+                              <Badge variant="secondary">
+                                {classLabel}{sectionLabel ? ` · ${sectionLabel}` : ""}
+                              </Badge>
+                            )}
+                            {dueState && (
+                              <Badge variant={dueState.variant} className="tabular-nums">
+                                {dueState.label}
+                              </Badge>
+                            )}
+                          </div>
+                          <CardTitle className="text-base leading-snug">{entry.title}</CardTitle>
+                        </div>
+                        {canPublish && (
+                          <Button size="icon" variant="ghost" aria-label="Delete diary entry" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => setDeleteId(entry._id)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         )}
                       </div>
-                      <CardTitle className="text-base leading-snug">{entry.title}</CardTitle>
-                      {entry.dueDate && (
-                        <CardDescription className="tabular-nums">Due: {formatDateBD(entry.dueDate)}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm">
+                      {entry.classwork && (
+                        <div className="rounded-xl bg-secondary/50 px-4 py-3">
+                          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Classwork</p>
+                          <p className="whitespace-pre-wrap leading-relaxed">{entry.classwork}</p>
+                        </div>
                       )}
-                    </div>
-                    {canPublish && (
-                      <Button size="icon" variant="ghost" aria-label="Delete diary entry" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => setDeleteId(entry._id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3 text-sm">
-                  {entry.classwork && (
-                    <div className="rounded-xl bg-secondary/50 px-4 py-3">
-                      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Classwork</p>
-                      <p className="whitespace-pre-wrap leading-relaxed">{entry.classwork}</p>
-                    </div>
-                  )}
-                  {entry.homework && (
-                    <div className="rounded-xl bg-primary/5 px-4 py-3 border border-primary/15">
-                      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary/70">Homework</p>
-                      <p className="whitespace-pre-wrap leading-relaxed">{entry.homework}</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
+                      {entry.homework && (
+                        <div className="rounded-xl bg-primary/5 px-4 py-3 border border-primary/15">
+                          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary/70">Homework</p>
+                          <p className="whitespace-pre-wrap leading-relaxed">{entry.homework}</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
