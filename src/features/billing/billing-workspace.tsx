@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, CreditCard, Layers, Plus, Printer, Wallet } from "lucide-react";
+import { CheckCircle2, CreditCard, Download, Layers, Plus, Printer, Wallet } from "lucide-react";
 import { bdtToPaisa, formatBDTFromPaisa, formatDateBD } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -151,6 +151,38 @@ export function BillingWorkspace({
     () => pendingTxnsOnly ? payments.filter((p) => p.approvalStatus === "PENDING") : payments,
     [payments, pendingTxnsOnly]
   );
+
+  const exportDueCsv = () => {
+    const dueRows = invoices.filter((i) => i.status === "UNPAID" || i.status === "PARTIAL");
+    if (dueRows.length === 0) {
+      toast({ type: "success", title: "No unpaid or partial invoices to export" });
+      return;
+    }
+    const esc = (v: string | number) => `"${String(v).replaceAll('"', '""')}"`;
+    const lines = [
+      ["Invoice No", "Total BDT", "Paid BDT", "Balance Due BDT", "Due Date", "Status"].map(esc).join(","),
+      ...dueRows.map((inv) =>
+        [
+          inv.invoiceNumber,
+          (inv.totalPaisa / 100).toFixed(2),
+          (inv.paidPaisa / 100).toFixed(2),
+          (Math.max(0, inv.totalPaisa - inv.paidPaisa) / 100).toFixed(2),
+          formatDateBD(inv.dueDate),
+          inv.status,
+        ]
+          .map(esc)
+          .join(",")
+      ),
+    ];
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "school-diary-due-list.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ type: "success", title: `Exported ${dueRows.length} due invoice(s)` });
+  };
 
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault(); setIsSaving(true);
@@ -339,17 +371,24 @@ export function BillingWorkspace({
                     <CardDescription>School tuition &amp; fee statements in BDT</CardDescription>
                   </div>
                 </div>
-                <Select
-                  aria-label="Filter invoices by status"
-                  value={invoiceStatusFilter}
-                  onChange={(e) => setInvoiceStatusFilter(e.target.value as "ALL" | InvoiceItem["status"])}
-                  className="h-8 w-32 text-xs"
-                >
-                  <option value="ALL">All Status</option>
-                  <option value="UNPAID">Unpaid</option>
-                  <option value="PARTIAL">Partial</option>
-                  <option value="PAID">Paid</option>
-                </Select>
+                <div className="flex items-center gap-2">
+                  {canManage && (
+                    <Button type="button" size="sm" variant="outline" className="h-8 text-xs" onClick={exportDueCsv}>
+                      <Download className="h-3.5 w-3.5" /> Due CSV
+                    </Button>
+                  )}
+                  <Select
+                    aria-label="Filter invoices by status"
+                    value={invoiceStatusFilter}
+                    onChange={(e) => setInvoiceStatusFilter(e.target.value as "ALL" | InvoiceItem["status"])}
+                    className="h-8 w-32 text-xs"
+                  >
+                    <option value="ALL">All Status</option>
+                    <option value="UNPAID">Unpaid</option>
+                    <option value="PARTIAL">Partial</option>
+                    <option value="PAID">Paid</option>
+                  </Select>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
