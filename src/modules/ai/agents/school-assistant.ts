@@ -32,7 +32,9 @@ import {
   buildAssistantSystemPrompt,
   buildDeterministicAssistantFallback,
   classifyAssistantIntent,
+  getFollowUpSuggestions,
   getSuggestedRoutesForRole,
+  matchWorkflowHelp,
   validateAssistantOutput,
   type AssistantIntent,
   type SchoolAssistantResult,
@@ -459,9 +461,15 @@ export async function runSchoolAssistant(
 
   const generatedAt = new Date().toISOString();
   const routes = getSuggestedRoutesForRole(session.role, intents);
+  const followUps = getFollowUpSuggestions(session.role, intents);
+  const workflowHelp = intents.includes("troubleshoot")
+    ? matchWorkflowHelp(parsed.question, session.role, parsed.currentPath)
+    : [];
+  const allowLiveCall =
+    facts.length > 0 || intents.includes("chat") || intents.includes("troubleshoot");
 
   let result: SchoolAssistantResult;
-  if (facts.length === 0) {
+  if (!allowLiveCall) {
     result = {
       mode: "fallback",
       intents,
@@ -472,6 +480,7 @@ export async function runSchoolAssistant(
         role: session.role,
         facts: [],
         intents,
+        currentPath: parsed.currentPath,
       }),
     };
   } else {
@@ -480,7 +489,9 @@ export async function runSchoolAssistant(
         buildAssistantSystemPrompt(session.role),
         JSON.stringify({
           question: parsed.question,
+          currentPath: parsed.currentPath,
           history: parsed.history ?? [],
+          workflowHelp,
           facts,
         })
       );
@@ -491,7 +502,7 @@ export async function runSchoolAssistant(
         intents,
         evidence: facts,
         generatedAt,
-        output: validateAssistantOutput(reply.text, facts, routes),
+        output: validateAssistantOutput(reply.text, facts, routes, followUps),
       };
     } catch {
       result = {
@@ -504,6 +515,7 @@ export async function runSchoolAssistant(
           role: session.role,
           facts,
           intents,
+          currentPath: parsed.currentPath,
         }),
       };
     }

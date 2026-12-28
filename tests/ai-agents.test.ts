@@ -5,7 +5,9 @@ import {
   assistantInputSchema,
   buildDeterministicAssistantFallback,
   classifyAssistantIntent,
+  getFollowUpSuggestions,
   getSuggestedRoutesForRole,
+  matchWorkflowHelp,
   validateAssistantOutput,
 } from "../src/modules/ai/assistant-core.ts";
 import { completeWithGateway, ProviderError } from "../src/modules/ai/gateway.ts";
@@ -152,7 +154,8 @@ describe("School Diary Assistant — Multilingual, RBAC Routes & Safety", () => 
     assert.deepEqual(classifyAssistantIntent("Amar ajker homework ki ki?"), ["diary"]);
     assert.deepEqual(classifyAssistantIntent("আজকের উপস্থিতি ও নোটিশ দেখাও"), ["attendance", "notices"]);
     assert.deepEqual(classifyAssistantIntent("Draft a parent notice about fees"), ["billing", "notices", "draft"]);
-    assert.deepEqual(classifyAssistantIntent("Hello assistant"), ["overview"]);
+    assert.deepEqual(classifyAssistantIntent("Hello assistant"), ["chat"]);
+    assert.deepEqual(classifyAssistantIntent("School status summary"), ["overview"]);
   });
 
   it("scopes suggested routes strictly by role", () => {
@@ -165,6 +168,7 @@ describe("School Diary Assistant — Multilingual, RBAC Routes & Safety", () => 
 
   it("validates structured assistant output and rejects unknown evidence IDs", () => {
     const routes = getSuggestedRoutesForRole("TEACHER", ["diary"]);
+    const followUps = getFollowUpSuggestions("TEACHER", ["diary"]);
     assert.throws(() =>
       validateAssistantOutput(
         JSON.stringify({
@@ -172,7 +176,8 @@ describe("School Diary Assistant — Multilingual, RBAC Routes & Safety", () => 
           highlights: [{ text: "Invented item", evidenceIds: ["E99"] }],
         }),
         sampleFacts,
-        routes
+        routes,
+        followUps
       )
     );
 
@@ -185,12 +190,44 @@ describe("School Diary Assistant — Multilingual, RBAC Routes & Safety", () => 
           title: "Homework Reminder",
           body: "Please complete Fractions exercises.",
         },
+        followUps: ["Draft a parent message"],
       }),
       sampleFacts,
-      routes
+      routes,
+      followUps
     );
     assert.equal(valid.draft?.kind, "diary");
     assert.equal(valid.highlights[0]?.evidenceIds[0], "E2");
+    assert.equal(valid.followUps[0], "Draft a parent message");
+  });
+
+  it("handles casual Banglish chat and step-by-step workflow troubleshooting", () => {
+    assert.ok(classifyAssistantIntent("Hi! Tumi ke?").includes("chat"));
+    assert.ok(
+      classifyAssistantIntent("Published exam marks edit parchi na somossa").includes("troubleshoot")
+    );
+
+    const help = matchWorkflowHelp("marks locked cannot edit", "TEACHER", "/teacher/marks");
+    assert.equal(help[0]?.id, "help-exam-lock");
+
+    const chatFallback = buildDeterministicAssistantFallback({
+      question: "Hi! Tumi ki korte paro?",
+      role: "STUDENT",
+      facts: [],
+      intents: ["chat"],
+    });
+    assert.ok(chatFallback.answer.includes("School Diary AI"));
+    assert.ok(chatFallback.followUps.length > 0);
+
+    const helpFallback = buildDeterministicAssistantFallback({
+      question: "Published exam marks edit korte parchi na",
+      role: "TEACHER",
+      facts: [],
+      intents: ["troubleshoot", "exams"],
+      currentPath: "/teacher/marks",
+    });
+    assert.ok(helpFallback.answer.includes("Step-by-step solution:"));
+    assert.ok(helpFallback.answer.includes("Unlock Marks"));
   });
 
   it("builds deterministic fallback with draft preview only for authorized staff", () => {
