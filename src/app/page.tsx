@@ -13,7 +13,6 @@ import {
   Lock,
   Mail,
   NotebookPen,
-  Receipt,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -50,10 +49,10 @@ const FEATURES = [
       "Configurable grading scale, bulk mark entry, automated GPA calculation, and print-ready official report cards.",
   },
   {
-    icon: Receipt,
-    title: "BDT Fee Ledger & Receipts",
+    icon: ShieldCheck,
+    title: "Private, Role-Separated Portals",
     description:
-      "Integer-paisa tuition billing, fee structures, accountant payment approvals, and printable official BDT (৳) receipts.",
+      "Parents see only their own children’s attendance, diaries, results, and BDT tuition receipts — strictly separated per school.",
   },
 ];
 
@@ -83,7 +82,7 @@ async function NavCTA() {
   return (
     <Link
       href={href}
-      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-4 text-sm font-semibold text-background transition-opacity hover:opacity-85 active:scale-95"
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-4 text-sm font-semibold text-background transition-opacity hover:opacity-80 active:scale-95"
     >
       {label} <ArrowRight className="h-3.5 w-3.5" />
     </Link>
@@ -136,38 +135,38 @@ export default function HomePage({
       </Suspense>
 
       {/* ── Navbar ── */}
-      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <BookOpen className="h-4 w-4" />
             </div>
             <span className="text-sm font-bold tracking-tight text-foreground">
               School Diary
             </span>
-            <span className="hidden rounded-md border border-border bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
-              Bangladesh Edition
+            <span className="hidden rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
+              BD Edition
             </span>
           </Link>
 
           <nav className="hidden items-center gap-6 md:flex">
             <a
               href="#features"
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
-              Modules
+              Features
             </a>
             <a
               href="#preview"
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
-              Live Preview
+              Workspace
             </a>
             <a
               href="#portals"
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
-              Role Portals
+              Portals
             </a>
           </nav>
 
@@ -177,7 +176,7 @@ export default function HomePage({
               fallback={
                 <Link
                   href="/login"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-4 text-sm font-semibold text-background hover:opacity-85"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-4 text-sm font-semibold text-background hover:opacity-80"
                 >
                   Sign in <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -190,152 +189,63 @@ export default function HomePage({
       </header>
 
       <main>
-        {/* ── Modern Split Hero ── */}
-        <section className="hero-surface relative overflow-hidden border-b border-border">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24">
-            {/* Left: Editorial Copy */}
-            <div className="lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground shadow-2xs">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span>Session 2026 · Built for Bangladeshi Schools</span>
-              </div>
+        {/* ── Hero ── */}
+        <section className="hero-surface relative overflow-hidden">
+          <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-24 text-center sm:px-6 lg:pt-28">
+            {/* Headline */}
+            <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl lg:leading-[1.08]">
+              The school management platform{" "}
+              <span className="gradient-text">built for Bangladesh</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+              Daily class diaries, shift attendance, term report cards, and BDT tuition ledgers — all in one clear workspace for teachers, parents, students, and administrators.
+            </p>
 
-              <h1 className="mt-5 text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:leading-[1.08]">
-                The modern workspace for{" "}
-                <span className="gradient-text">Bangladeshi schools</span>
-              </h1>
-
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Manage daily class diaries, shift attendance, GPA 5.00 report cards, BDT tuition ledgers, and{" "}
-                <strong className="font-semibold text-foreground">Schoora AI</strong>{" "}
-                — connecting teachers, parents, students, and school administration in one secure system.
-              </p>
-
-              {/* CTAs */}
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Suspense
-                  fallback={
-                    <Link
-                      href="/login"
-                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90"
-                    >
-                      Get Started Free <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  }
-                >
-                  <HeroCTA />
-                </Suspense>
-                <a
-                  href="#preview"
-                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary active:scale-[0.98]"
-                >
-                  Explore Live Preview
-                </a>
-              </div>
-
-              {/* Trust Strip */}
-              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
-                {[
-                  { icon: CheckCircle2, text: "Bangla & English Medium" },
-                  { icon: Lock, text: "Private Parent & Student Access" },
-                  { icon: ShieldCheck, text: "Multi-School Isolation" },
-                ].map(({ icon: Icon, text }) => (
-                  <span key={text} className="inline-flex items-center gap-1.5">
-                    <Icon className="h-3.5 w-3.5 text-primary" />
-                    {text}
-                  </span>
-                ))}
-              </div>
+            {/* CTAs */}
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Suspense
+                fallback={
+                  <Link
+                    href="/login"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90"
+                  >
+                    Get Started Free <ArrowRight className="h-4 w-4" />
+                  </Link>
+                }
+              >
+                <HeroCTA />
+              </Suspense>
+              <a
+                href="#portals"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary active:scale-[0.98]"
+              >
+                View Role Portals
+              </a>
             </div>
 
-            {/* Right: Live School Pulse + Schoora AI Snapshot */}
-            <div className="lg:col-span-6">
-              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
-                {/* Window Bar */}
-                <div className="flex items-center justify-between border-b border-border bg-secondary/50 px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-                    <span className="ml-2 text-xs font-semibold text-foreground">
-                      Dhaka Ideal Model School
-                    </span>
-                  </div>
-                  <span className="rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    Morning Shift · Asia/Dhaka
-                  </span>
-                </div>
-
-                <div className="space-y-4 p-5">
-                  {/* Live Metrics Row */}
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div className="rounded-xl border border-border bg-background p-3">
-                      <p className="text-[11px] text-muted-foreground">Attendance</p>
-                      <p className="mt-1 text-lg font-bold text-foreground tabular-nums">94.8%</p>
-                      <p className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-                        All sections marked
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-border bg-background p-3">
-                      <p className="text-[11px] text-muted-foreground">Fee Ledger</p>
-                      <p className="mt-1 text-lg font-bold text-foreground tabular-nums">৳ 4,82,500</p>
-                      <p className="text-[10px] font-medium text-primary">
-                        Receipts verified
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-border bg-background p-3">
-                      <p className="text-[11px] text-muted-foreground">Exam Scale</p>
-                      <p className="mt-1 text-lg font-bold text-foreground tabular-nums">GPA 5.00</p>
-                      <p className="text-[10px] font-medium text-muted-foreground">
-                        Auto-graded
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Embedded Schoora AI Card */}
-                  <div className="rounded-xl border border-violet-500/25 bg-gradient-to-br from-blue-500/[0.06] via-violet-500/[0.05] to-transparent p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-blue-600 to-violet-600 text-white">
-                          <Sparkles className="h-3.5 w-3.5" />
-                        </div>
-                        <span className="text-xs font-bold text-foreground">
-                          Schoora AI
-                        </span>
-                        <span className="rounded-full bg-violet-500/12 px-2 py-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300">
-                          EN / বাংলা / Banglish
-                        </span>
-                      </div>
-                      <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-                        Role-Scoped
-                      </span>
-                    </div>
-
-                    <div className="mt-3 space-y-2 text-xs">
-                      <div className="rounded-lg border border-border bg-background px-3 py-2 text-muted-foreground">
-                        <span className="font-semibold text-foreground">Query:</span>{" "}
-                        &ldquo;Amar ajker homework ki ki?&rdquo;
-                      </div>
-                      <div className="rounded-lg bg-card px-3 py-2.5 leading-relaxed text-foreground shadow-2xs ring-1 ring-border">
-                        Class 8A has 3 updates today: <strong>Mathematics Ex 4.2</strong>,{" "}
-                        <strong>বাংলা অধ্যায় ৩</strong>, and{" "}
-                        <strong>General Science Plant Cell</strong> — all due tomorrow.
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            {/* Trust badges */}
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-5 text-xs text-muted-foreground">
+              {[
+                { icon: CheckCircle2, text: "Bangla & English Medium" },
+                { icon: Lock, text: "Private Parent & Student Access" },
+                { icon: Sparkles, text: "Schoora AI · Role-Aware Assistant" },
+              ].map(({ icon: Icon, text }) => (
+                <span key={text} className="inline-flex items-center gap-1.5">
+                  <Icon className="h-3.5 w-3.5 text-primary" />
+                  {text}
+                </span>
+              ))}
             </div>
           </div>
         </section>
 
         {/* ── Stats ── */}
-        <section className="border-b border-border bg-secondary/40">
+        <section className="border-y border-border bg-secondary/40">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="grid grid-cols-2 divide-x divide-y divide-border md:grid-cols-4 md:divide-y-0">
               {STATS.map(({ value, label }) => (
-                <div key={label} className="px-6 py-7 text-center">
-                  <p className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                <div key={label} className="px-6 py-8 text-center">
+                  <p className="text-2xl font-bold tracking-tight text-foreground">
                     {value}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">{label}</p>
@@ -345,52 +255,25 @@ export default function HomePage({
           </div>
         </section>
 
-        {/* ── Bento Features Grid ── */}
+        {/* ── Features ── */}
         <section id="features" className="scroll-mt-16 py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="mb-12 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-primary">
-                  Core Modules
-                </p>
-                <h2 className="text-3xl font-bold tracking-tight text-foreground">
-                  Everything a school runs on, unified
-                </h2>
-              </div>
-              <p className="max-w-md text-sm text-muted-foreground">
-                Built around Bangladeshi academic sessions, morning/day shifts, GPA 5.00 grading, and BDT tuition accounting.
+            <div className="mb-12 text-center">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                Features
+              </p>
+              <h2 className="text-3xl font-bold tracking-tight text-foreground">
+                Everything your school needs
+              </h2>
+              <p className="mt-3 text-muted-foreground">
+                Designed around Bangladeshi school terms, sections, and BDT accounting.
               </p>
             </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              {/* Featured Schoora AI Bento Banner */}
-              <div className="md:col-span-2 rounded-2xl border border-violet-500/25 bg-gradient-to-r from-blue-500/[0.06] via-violet-500/[0.05] to-card p-7">
-                <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-                  <div className="max-w-2xl space-y-2">
-                    <div className="inline-flex items-center gap-2 rounded-full bg-violet-500/12 px-3 py-1 text-xs font-semibold text-violet-600 dark:text-violet-300">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      Schoora AI · Powered by School Diary
-                    </div>
-                    <h3 className="text-xl font-bold text-foreground">
-                      Ask anything, troubleshoot workflows, and draft notices with human approval
-                    </h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      Role-aware intelligence for Admins, Teachers, Students, Parents, and Accountants — grounded in live school records with step-by-step troubleshooting, study help, and EN / বাংলা / Banglish support.
-                    </p>
-                  </div>
-                  <Link
-                    href="/login"
-                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-foreground px-5 text-sm font-semibold text-background transition-opacity hover:opacity-85"
-                  >
-                    Try Schoora AI <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-              </div>
-
-              {FEATURES.map(({ icon: Icon, title, description }) => (
+            <div className="grid gap-px rounded-2xl border border-border bg-border sm:grid-cols-2">
+              {FEATURES.map(({ icon: Icon, title, description }, i) => (
                 <div
                   key={title}
-                  className="rounded-2xl border border-border bg-card p-7 transition-colors hover:border-border-strong"
+                  className={`bg-card p-8 ${i === 0 ? "rounded-tl-2xl" : ""} ${i === 1 ? "rounded-tr-2xl sm:rounded-tr-2xl" : ""} ${i === 2 ? "rounded-bl-2xl sm:rounded-bl-2xl" : ""} ${i === 3 ? "rounded-br-2xl" : ""}`}
                 >
                   <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-secondary text-foreground">
                     <Icon className="h-5 w-5" />
@@ -404,6 +287,28 @@ export default function HomePage({
                 </div>
               ))}
             </div>
+
+            {/* Schoora AI Highlight Bar */}
+            <div className="mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-violet-500/25 bg-gradient-to-r from-blue-500/[0.06] via-violet-500/[0.05] to-card p-6 sm:flex-row sm:items-center">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-600 dark:text-violet-300">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Schoora AI · Powered by School Diary
+                </div>
+                <h3 className="text-base font-semibold text-foreground">
+                  Universal school &amp; study assistant in EN, বাংলা, and Banglish
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Get daily briefings, step-by-step troubleshooting, study explanations, and human-approved notice drafts.
+                </p>
+              </div>
+              <Link
+                href="/login"
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+              >
+                Try Schoora AI <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -415,7 +320,7 @@ export default function HomePage({
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="text-center">
               <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-primary">
-                Interactive Preview
+                Live Workspace Preview
               </p>
               <h2 className="text-3xl font-bold tracking-tight text-foreground">
                 See how daily school workflows look
@@ -459,7 +364,7 @@ export default function HomePage({
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-secondary text-muted-foreground transition-all duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
                           <Icon className="h-4 w-4" />
                         </div>
-                        <span className="text-xs font-medium text-muted-foreground transition-colors group-hover:text-primary">
+                        <span className="text-xs text-muted-foreground transition-colors group-hover:text-primary">
                           Open →
                         </span>
                       </div>
@@ -481,23 +386,24 @@ export default function HomePage({
         <section className="border-t border-border py-20">
           <div className="mx-auto max-w-2xl px-4 text-center sm:px-6">
             <h2 className="text-3xl font-bold tracking-tight text-foreground">
-              Ready to explore School Diary?
+              Ready to digitize your school?
             </h2>
             <p className="mt-4 text-muted-foreground">
-              Sign in with any role portal to test daily diaries, attendance, report cards, BDT fee management, and Schoora AI.
+              Pick any demo role and explore the full platform — no sign-up
+              required.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/login"
                 className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 active:scale-[0.98]"
               >
-                Go to Sign in <ArrowRight className="h-4 w-4" />
+                Try a Demo Portal <ArrowRight className="h-4 w-4" />
               </Link>
               <a
                 href="#portals"
                 className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
               >
-                Explore Role Portals
+                View Role Portals
               </a>
             </div>
           </div>
