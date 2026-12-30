@@ -37,6 +37,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: "Attendance", href: "/admin/attendance", icon: CalendarCheck },
     { label: "Diary", href: "/admin/diary", icon: NotebookPen },
     { label: "Exams", href: "/admin/exams", icon: FileSpreadsheet },
+    { label: "Routine", href: "/admin/routine", icon: Clock },
     { label: "Fees", href: "/admin/finance", icon: CreditCard },
   ],
   teacher: [
