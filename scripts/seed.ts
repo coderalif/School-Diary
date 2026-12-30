@@ -11,8 +11,19 @@ import {
   AcademicSectionModel,
   AcademicSessionRecordModel,
   AcademicSubjectModel,
+  HolidayModel,
   SchoolProfileModel,
 } from "../src/modules/academics/models.ts";
+import { RoutineSlotModel } from "../src/modules/academics/routine-models.ts";
+import { DailyAttendanceModel } from "../src/modules/attendance/models.ts";
+import {
+  BillingInvoiceModel,
+  FeeStructureModel,
+  LedgerTransactionModel,
+} from "../src/modules/billing/models.ts";
+import { DiaryEntryModel } from "../src/modules/diary/models.ts";
+import { ExamModel, MarkModel } from "../src/modules/exams/models.ts";
+import { SchoolNoticeModel } from "../src/modules/notices/models.ts";
 import {
   EnrollmentModel,
   GuardianProfileModel,
@@ -94,6 +105,34 @@ async function seedSchool(params: {
     { upsert: true, new: true }
   );
 
+  const mathSubject = await AcademicSubjectModel.findOneAndUpdate(
+    { schoolId: school._id, classId: cls._id, code: "MAT101" },
+    {
+      $setOnInsert: {
+        schoolId: school._id,
+        classId: cls._id,
+        name: "Mathematics",
+        nameBn: "গণিত",
+        code: "MAT101",
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  const engSubject = await AcademicSubjectModel.findOneAndUpdate(
+    { schoolId: school._id, classId: cls._id, code: "ENG101" },
+    {
+      $setOnInsert: {
+        schoolId: school._id,
+        classId: cls._id,
+        name: "English 1st Paper",
+        nameBn: "ইংরেজি ১ম পত্র",
+        code: "ENG101",
+      },
+    },
+    { upsert: true, new: true }
+  );
+
   const createUserWithRole = async (
     email: string,
     name: string,
@@ -113,8 +152,8 @@ async function seedSchool(params: {
     return user;
   };
 
-  await createUserWithRole(params.adminEmail, `${params.name} Admin`, "SCHOOL_ADMIN");
-  await createUserWithRole(params.accountantEmail, `${params.name} Accountant`, "ACCOUNTANT");
+  const adminUser = await createUserWithRole(params.adminEmail, `${params.name} Admin`, "SCHOOL_ADMIN");
+  const accountantUser = await createUserWithRole(params.accountantEmail, `${params.name} Accountant`, "ACCOUNTANT");
   const teacherUser = await createUserWithRole(
     params.teacherEmail,
     `${params.name} Teacher`,
@@ -208,6 +247,301 @@ async function seedSchool(params: {
       subjectId: subject._id,
     },
     { $setOnInsert: { isClassTeacher: true } },
+    { upsert: true, new: true }
+  );
+
+  for (const extraSub of [mathSubject, engSubject]) {
+    await TeacherAssignmentModel.findOneAndUpdate(
+      {
+        schoolId: school._id,
+        sessionId: session._id,
+        teacherId: teacher._id,
+        classId: cls._id,
+        sectionId: section._id,
+        subjectId: extraSub._id,
+      },
+      { $setOnInsert: { isClassTeacher: false } },
+      { upsert: true, new: true }
+    );
+  }
+
+  // Weekly Sunday–Thursday Class Routine (managed by School Admin, viewed by Teacher/Student)
+  const weeklyRoutine = [
+    { dayOfWeek: "SUN" as const, periodNo: 1, startTime: "08:30", endTime: "09:15", subjectId: subject._id, roomNo: "101" },
+    { dayOfWeek: "SUN" as const, periodNo: 2, startTime: "09:15", endTime: "10:00", subjectId: mathSubject._id, roomNo: "101" },
+    { dayOfWeek: "MON" as const, periodNo: 1, startTime: "08:30", endTime: "09:15", subjectId: engSubject._id, roomNo: "101" },
+    { dayOfWeek: "MON" as const, periodNo: 2, startTime: "09:15", endTime: "10:00", subjectId: mathSubject._id, roomNo: "101" },
+    { dayOfWeek: "TUE" as const, periodNo: 1, startTime: "08:30", endTime: "09:15", subjectId: mathSubject._id, roomNo: "101" },
+    { dayOfWeek: "WED" as const, periodNo: 1, startTime: "08:30", endTime: "09:15", subjectId: subject._id, roomNo: "101" },
+    { dayOfWeek: "THU" as const, periodNo: 1, startTime: "08:30", endTime: "09:15", subjectId: engSubject._id, roomNo: "101" },
+  ];
+  for (const slot of weeklyRoutine) {
+    await RoutineSlotModel.findOneAndUpdate(
+      {
+        schoolId: school._id,
+        sessionId: session._id,
+        classId: cls._id,
+        sectionId: section._id,
+        dayOfWeek: slot.dayOfWeek,
+        periodNo: slot.periodNo,
+      },
+      {
+        $setOnInsert: {
+          schoolId: school._id,
+          sessionId: session._id,
+          classId: cls._id,
+          sectionId: section._id,
+          dayOfWeek: slot.dayOfWeek,
+          periodNo: slot.periodNo,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          subjectId: slot.subjectId,
+          teacherId: teacher._id,
+          roomNo: slot.roomNo,
+        },
+      },
+      { upsert: true, new: true }
+    );
+  }
+
+  // Recent Attendance (Asia/Dhaka dates)
+  const formatDhakaKey = (offsetDays: number) =>
+    new Date(Date.now() + offsetDays * 86400000 + 6 * 3600000).toISOString().slice(0, 10);
+  const todayKey = formatDhakaKey(0);
+  for (const [offset, status] of [
+    [-3, "PRESENT"],
+    [-2, "PRESENT"],
+    [-1, "LATE"],
+    [0, "PRESENT"],
+  ] as const) {
+    await DailyAttendanceModel.findOneAndUpdate(
+      { schoolId: school._id, sessionId: session._id, studentId: student._id, dateKey: formatDhakaKey(offset) },
+      {
+        $setOnInsert: {
+          schoolId: school._id,
+          sessionId: session._id,
+          classId: cls._id,
+          sectionId: section._id,
+          studentId: student._id,
+          dateKey: formatDhakaKey(offset),
+          status,
+          markedBy: teacherUser._id,
+        },
+      },
+      { upsert: true, new: true }
+    );
+  }
+
+  // Daily Diary & Homework
+  const tomorrowDate = new Date(Date.now() + 86400000);
+  const diarySamples = [
+    {
+      subjectId: mathSubject._id,
+      title: "Algebraic Formulae — Exercise 4.2",
+      classwork: "Solved Questions 1 to 4 on the board.",
+      homework: "Complete Questions 5 and 6 in the homework notebook.",
+    },
+    {
+      subjectId: subject._id,
+      title: "অধ্যায় ৩: ভাবসম্প্রসারণ ও অনুশীলনী",
+      classwork: "মূল ভাব আলোচনা করা হয়েছে।",
+      homework: "অনুশীলনীর সংক্ষিপ্ত প্রশ্ন ১–৫ লিখে আনতে হবে।",
+    },
+  ];
+  for (const d of diarySamples) {
+    await DiaryEntryModel.findOneAndUpdate(
+      { schoolId: school._id, classId: cls._id, sectionId: section._id, subjectId: d.subjectId, dateKey: todayKey },
+      {
+        $setOnInsert: {
+          schoolId: school._id,
+          sessionId: session._id,
+          classId: cls._id,
+          sectionId: section._id,
+          subjectId: d.subjectId,
+          teacherId: teacher._id,
+          dateKey: todayKey,
+          title: d.title,
+          classwork: d.classwork,
+          homework: d.homework,
+          dueDate: tomorrowDate,
+        },
+      },
+      { upsert: true, new: true }
+    );
+  }
+
+  // Published Half-Yearly Exam + Marks & Upcoming Final Exam
+  const bdScale = [
+    { minPercentage: 80, maxPercentage: 100, grade: "A+", gradePoint: 5.0 },
+    { minPercentage: 70, maxPercentage: 79.99, grade: "A", gradePoint: 4.0 },
+    { minPercentage: 60, maxPercentage: 69.99, grade: "A-", gradePoint: 3.5 },
+    { minPercentage: 50, maxPercentage: 59.99, grade: "B", gradePoint: 3.0 },
+    { minPercentage: 40, maxPercentage: 49.99, grade: "C", gradePoint: 2.0 },
+    { minPercentage: 33, maxPercentage: 39.99, grade: "D", gradePoint: 1.0 },
+  ];
+  const halfYearly = await ExamModel.findOneAndUpdate(
+    { schoolId: school._id, sessionId: session._id, name: "Half-Yearly Examination 2026" },
+    {
+      $setOnInsert: {
+        schoolId: school._id,
+        sessionId: session._id,
+        name: "Half-Yearly Examination 2026",
+        examType: "half_yearly",
+        startDate: new Date(Date.now() - 45 * 86400000),
+        endDate: new Date(Date.now() - 35 * 86400000),
+        isPublished: true,
+        gradingScale: bdScale,
+      },
+    },
+    { upsert: true, new: true }
+  );
+  await ExamModel.findOneAndUpdate(
+    { schoolId: school._id, sessionId: session._id, name: "Final Examination 2026" },
+    {
+      $setOnInsert: {
+        schoolId: school._id,
+        sessionId: session._id,
+        name: "Final Examination 2026",
+        examType: "final",
+        startDate: new Date(Date.now() + 14 * 86400000),
+        endDate: new Date(Date.now() + 24 * 86400000),
+        isPublished: false,
+        gradingScale: bdScale,
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  for (const [subDoc, obtained, grade, gp] of [
+    [mathSubject, 92, "A+", 5.0],
+    [subject, 78, "A", 4.0],
+    [engSubject, 84, "A+", 5.0],
+  ] as const) {
+    await MarkModel.findOneAndUpdate(
+      { schoolId: school._id, examId: halfYearly._id, subjectId: subDoc._id, studentId: student._id },
+      {
+        $setOnInsert: {
+          schoolId: school._id,
+          examId: halfYearly._id,
+          sessionId: session._id,
+          classId: cls._id,
+          subjectId: subDoc._id,
+          studentId: student._id,
+          obtainedMarks: obtained,
+          maxMarks: 100,
+          passMarks: 33,
+          grade,
+          gradePoint: gp,
+          isAbsent: false,
+          enteredBy: teacherUser._id,
+        },
+      },
+      { upsert: true, new: true }
+    );
+  }
+
+  // Fee Structure, Paid Invoice + Receipt, and Unpaid Monthly Invoice
+  await FeeStructureModel.findOneAndUpdate(
+    { schoolId: school._id, sessionId: session._id, classId: cls._id, name: "Monthly Tuition Fee" },
+    {
+      $setOnInsert: {
+        schoolId: school._id,
+        sessionId: session._id,
+        classId: cls._id,
+        name: "Monthly Tuition Fee",
+        category: "tuition",
+        amountPaisa: 250000,
+        frequency: "monthly",
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  const paidInvoice = await BillingInvoiceModel.findOneAndUpdate(
+    { schoolId: school._id, invoiceNumber: "INV-2026-001" },
+    {
+      $setOnInsert: {
+        schoolId: school._id,
+        sessionId: session._id,
+        studentId: student._id,
+        invoiceNumber: "INV-2026-001",
+        items: [{ title: "Monthly Tuition Fee — Session 2026", amountPaisa: 250000 }],
+        waiverPaisa: 0,
+        finePaisa: 0,
+        totalPaisa: 250000,
+        paidPaisa: 250000,
+        dueDate: new Date(Date.now() - 10 * 86400000),
+        status: "PAID",
+      },
+    },
+    { upsert: true, new: true }
+  );
+  await LedgerTransactionModel.findOneAndUpdate(
+    { schoolId: school._id, receiptNumber: "RCP-2026-001" },
+    {
+      $setOnInsert: {
+        schoolId: school._id,
+        invoiceId: paidInvoice._id,
+        studentId: student._id,
+        receiptNumber: "RCP-2026-001",
+        amountPaisa: 250000,
+        method: "CASH",
+        approvalStatus: "APPROVED",
+        approvedBy: accountantUser._id,
+      },
+    },
+    { upsert: true, new: true }
+  );
+  await BillingInvoiceModel.findOneAndUpdate(
+    { schoolId: school._id, invoiceNumber: "INV-2026-002" },
+    {
+      $setOnInsert: {
+        schoolId: school._id,
+        sessionId: session._id,
+        studentId: student._id,
+        invoiceNumber: "INV-2026-002",
+        items: [{ title: "Final Term Exam & Tuition Fee", amountPaisa: 250000 }],
+        waiverPaisa: 0,
+        finePaisa: 0,
+        totalPaisa: 250000,
+        paidPaisa: 0,
+        dueDate: new Date(Date.now() + 7 * 86400000),
+        status: "UNPAID",
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  // Welcome Notice + Upcoming School Holiday
+  await SchoolNoticeModel.findOneAndUpdate(
+    { schoolId: school._id, title: "Class Routine & Final Exam Schedule Published" },
+    {
+      $setOnInsert: {
+        schoolId: school._id,
+        title: "Class Routine & Final Exam Schedule Published",
+        content: "All students and parents are requested to review the updated Sunday–Thursday Class Routine and prepare for the upcoming Final Examination 2026.",
+        audience: "ALL",
+        channel: "IN_APP",
+        deliveryStatus: "SENT",
+        authorId: adminUser._id,
+        isPinned: true,
+      },
+    },
+    { upsert: true, new: true }
+  );
+  await HolidayModel.findOneAndUpdate(
+    { schoolId: school._id, sessionId: session._id, title: "Winter Term Break" },
+    {
+      $setOnInsert: {
+        schoolId: school._id,
+        sessionId: session._id,
+        title: "Winter Term Break",
+        titleBn: "শীতকালীন ছুটি",
+        type: "school",
+        startDate: new Date(Date.now() + 26 * 86400000),
+        endDate: new Date(Date.now() + 30 * 86400000),
+      },
+    },
     { upsert: true, new: true }
   );
 }
