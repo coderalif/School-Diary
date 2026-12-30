@@ -100,6 +100,49 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
     [slots, filterClassId, filterSectionId]
   );
 
+  const suggestNextSlotForDay = React.useCallback(
+    (day: string) => {
+      const sameDay = slots
+        .filter((s) => s.dayOfWeek === day)
+        .sort((a, b) => a.periodNo - b.periodNo);
+      if (sameDay.length === 0) {
+        return { periodNo: "1", startTime: "08:30", endTime: "09:15" };
+      }
+      const last = sameDay[sameDay.length - 1];
+      const nextPeriod = Math.min(12, last.periodNo + 1);
+      const [h, m] = last.endTime.split(":").map(Number);
+      const startTotal = h * 60 + m;
+      const endTotal = Math.min(23 * 60 + 55, startTotal + 45);
+      const fmt = (mins: number) =>
+        `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+      return {
+        periodNo: String(nextPeriod),
+        startTime: last.endTime,
+        endTime: fmt(endTotal),
+      };
+    },
+    [slots]
+  );
+
+  const sameDayBooked = React.useMemo(
+    () =>
+      slots
+        .filter((s) => s.dayOfWeek === form.dayOfWeek)
+        .sort((a, b) => a.periodNo - b.periodNo),
+    [form.dayOfWeek, slots]
+  );
+
+  const hasOverlapHint = React.useMemo(() => {
+    return sameDayBooked.some(
+      (s) =>
+        form.startTime < s.endTime &&
+        form.endTime > s.startTime &&
+        ((form.teacherId && s.teacherId === form.teacherId) ||
+          (form.roomNo.trim() && s.roomNo === form.roomNo.trim()) ||
+          (form.classId && form.sectionId && s.classId === form.classId && s.sectionId === form.sectionId))
+    );
+  }, [form.classId, form.endTime, form.roomNo, form.sectionId, form.startTime, form.teacherId, sameDayBooked]);
+
   const handleAddSlot = async (e: React.FormEvent) => {
     e.preventDefault(); setIsSaving(true);
     try {
@@ -164,7 +207,18 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
                   <Bell className="h-4 w-4" /> Publish Notice
                 </Button>
               )}
-              {canEdit && <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Publish Routine</Button>}
+              {canEdit && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const next = suggestNextSlotForDay(form.dayOfWeek);
+                    setForm((prev) => ({ ...prev, ...next }));
+                    setOpen(true);
+                  }}
+                >
+                  <Plus className="h-4 w-4" /> Publish Routine
+                </Button>
+              )}
             </>
           }
         />
@@ -285,13 +339,45 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
             <option value="">Select Teacher</option>
             {teachers.map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
           </Select>
-          <Select value={form.dayOfWeek} onChange={(e) => setForm({ ...form, dayOfWeek: e.target.value })}>
+          <Select
+            value={form.dayOfWeek}
+            onChange={(e) => {
+              const nextDay = e.target.value;
+              const next = suggestNextSlotForDay(nextDay);
+              setForm({ ...form, dayOfWeek: nextDay, ...next });
+            }}
+          >
             {DAYS.map((d) => <option key={d} value={d}>{d} — {DAY_LABELS[d]}</option>)}
           </Select>
           <div className="space-y-1.5"><Label required>Period No</Label><Input type="number" min={1} max={12} value={form.periodNo} onChange={(e) => setForm({ ...form, periodNo: e.target.value })} required /></div>
           <div className="space-y-1.5"><Label required>Room No</Label><Input value={form.roomNo} onChange={(e) => setForm({ ...form, roomNo: e.target.value })} required /></div>
           <div className="space-y-1.5"><Label required>Start Time</Label><Input type="time" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} required /></div>
           <div className="space-y-1.5"><Label required>End Time</Label><Input type="time" value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} required /></div>
+          {sameDayBooked.length > 0 && (
+            <div className="sm:col-span-2 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  Booked on <strong className="text-foreground">{form.dayOfWeek}</strong>:{" "}
+                  {sameDayBooked.map((s) => `P${s.periodNo} (${s.startTime}–${s.endTime})`).join(", ")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = suggestNextSlotForDay(form.dayOfWeek);
+                    setForm((prev) => ({ ...prev, ...next }));
+                  }}
+                  className="font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  Auto-fill Free Slot
+                </button>
+              </div>
+              {hasOverlapHint && (
+                <p className="mt-1 font-medium text-amber-600 dark:text-amber-400">
+                  Selected time overlaps an existing period for this teacher, room, or section.
+                </p>
+              )}
+            </div>
+          )}
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" isLoading={isSaving}>Save Period</Button>
