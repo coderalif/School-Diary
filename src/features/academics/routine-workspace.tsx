@@ -20,7 +20,7 @@ interface RoutineSlotItem {
   startTime: string; endTime: string; classId?: string; sectionId?: string;
   subjectId: string; teacherId: string; roomNo: string;
 }
-interface RefOption { _id: string; name: string; classId?: string; }
+interface RefOption { _id: string; name: string; classId?: string; isActive?: boolean; }
 
 export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
   const { toast } = useToast();
@@ -60,6 +60,10 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
       const d = await fetchAll();
       setSlots(d.slots); setSessions(d.sessions); setClasses(d.classes);
       setSections(d.sections); setSubjects(d.subjects); setTeachers(d.teachers);
+      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      if (defaultSessionId) {
+        setForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
+      }
     } catch (err) { setError(err instanceof Error ? err.message : "Failed to load routine."); }
     finally { setIsLoading(false); }
   }, [fetchAll]);
@@ -70,6 +74,10 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
       if (!active) return;
       setSlots(d.slots); setSessions(d.sessions); setClasses(d.classes);
       setSections(d.sections); setSubjects(d.subjects); setTeachers(d.teachers);
+      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      if (defaultSessionId) {
+        setForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
+      }
     }).catch((err) => { if (active) setError(err instanceof Error ? err.message : "Failed to load routine."); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
@@ -154,7 +162,15 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
       )}
 
       {isLoading ? <TableSkeleton /> : error ? <ErrorState message={error} onRetry={reload} /> : filteredSlots.length === 0 ? (
-        <EmptyState title="No routine slots configured" description="Add weekly periods or adjust your class filter to view the timetable." icon={<Clock className="h-6 w-6" />} />
+        <EmptyState
+          title="No routine slots configured"
+          description={
+            canEdit
+              ? "Click 'Add Period' above to schedule weekly classes with automatic conflict checks."
+              : "Managed by your School Admin. Weekly timetable slots will appear here once published."
+          }
+          icon={<Clock className="h-6 w-6" />}
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 print:grid-cols-5">
           {DAYS.map((day) => {
@@ -206,12 +222,26 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
 
       <Dialog open={open} onClose={() => setOpen(false)} title="Add Routine Period">
         <form onSubmit={handleAddSlot} className="grid gap-3 sm:grid-cols-2">
-          {[{ label: "Session", key: "sessionId", options: sessions }, { label: "Class", key: "classId", options: classes }, { label: "Section", key: "sectionId", options: sections }, { label: "Subject", key: "subjectId", options: subjects }, { label: "Teacher", key: "teacherId", options: teachers }].map(({ label, key, options }) => (
-            <Select key={key} value={form[key as keyof typeof form] as string} onChange={(e) => setForm({ ...form, [key]: e.target.value })} required>
-              <option value="">Select {label}</option>
-              {options.map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
-            </Select>
-          ))}
+          <Select value={form.sessionId} onChange={(e) => setForm({ ...form, sessionId: e.target.value })} required>
+            <option value="">Select Session</option>
+            {sessions.map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
+          </Select>
+          <Select value={form.classId} onChange={(e) => setForm({ ...form, classId: e.target.value, sectionId: "", subjectId: "" })} required>
+            <option value="">Select Class</option>
+            {classes.map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
+          </Select>
+          <Select value={form.sectionId} onChange={(e) => setForm({ ...form, sectionId: e.target.value })} required>
+            <option value="">Select Section</option>
+            {sections.filter((s) => !form.classId || !s.classId || s.classId === form.classId).map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
+          </Select>
+          <Select value={form.subjectId} onChange={(e) => setForm({ ...form, subjectId: e.target.value })} required>
+            <option value="">Select Subject</option>
+            {subjects.filter((s) => !form.classId || !s.classId || s.classId === form.classId).map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
+          </Select>
+          <Select value={form.teacherId} onChange={(e) => setForm({ ...form, teacherId: e.target.value })} required>
+            <option value="">Select Teacher</option>
+            {teachers.map((o) => <option key={o._id} value={o._id}>{o.name}</option>)}
+          </Select>
           <Select value={form.dayOfWeek} onChange={(e) => setForm({ ...form, dayOfWeek: e.target.value })}>
             {DAYS.map((d) => <option key={d} value={d}>{d} — {DAY_LABELS[d]}</option>)}
           </Select>
