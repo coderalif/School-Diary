@@ -20,7 +20,7 @@ interface DiaryEntryItem {
   classId?: string; sectionId?: string; subjectId?: string;
   classwork?: string; homework?: string; lessonNotes?: string; dueDate?: string;
 }
-interface RefOption { _id: string; name: string; classId?: string; isActive?: boolean; }
+interface RefOption { _id: string; name: string; classId?: string; isActive?: boolean; isCurrent?: boolean; }
 
 export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean }) {
   const { toast } = useToast();
@@ -165,7 +165,7 @@ export function DiaryWorkspace({ canPublish = false }: { canPublish?: boolean })
     fetchAll().then((d) => {
       if (!active) return;
       setEntries(d.entries); setSessions(d.sessions); setClasses(d.classes); setSections(d.sections); setSubjects(d.subjects);
-      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      const defaultSessionId = d.sessions.find((s) => s.isCurrent || s.isActive)?._id ?? d.sessions[0]?._id ?? "";
       const sp = canPublish && typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
       const draftTitle = sp?.get("draftTitle");
       const draftBody = sp?.get("draftBody");

@@ -27,7 +27,7 @@ interface FeeStructureItem {
   category: "admission" | "tuition" | "exam" | "transport" | "other";
   amountPaisa: number; frequency: "one_time" | "monthly" | "term";
 }
-interface RefOption { _id: string; name: string; studentId?: string; isActive?: boolean; }
+interface RefOption { _id: string; name: string; studentId?: string; isActive?: boolean; isCurrent?: boolean; }
 
 const INV_STATUS_VARIANT: Record<InvoiceItem["status"], "success" | "warning" | "destructive" | "secondary"> = {
   PAID: "success", PARTIAL: "warning", UNPAID: "destructive", CANCELLED: "secondary",
@@ -104,7 +104,7 @@ export function BillingWorkspace({
       const d = await fetchAll();
       setInvoices(d.invoices); setPayments(d.payments); setStructures(d.structures);
       setSessions(d.sessions); setClasses(d.classes); setStudents(d.students);
-      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      const defaultSessionId = d.sessions.find((s) => s.isCurrent || s.isActive)?._id ?? d.sessions[0]?._id ?? "";
       if (defaultSessionId) {
         setInvForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
         setFsForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
@@ -119,7 +119,7 @@ export function BillingWorkspace({
       if (!active) return;
       setInvoices(d.invoices); setPayments(d.payments); setStructures(d.structures);
       setSessions(d.sessions); setClasses(d.classes); setStudents(d.students);
-      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      const defaultSessionId = d.sessions.find((s) => s.isCurrent || s.isActive)?._id ?? d.sessions[0]?._id ?? "";
       if (defaultSessionId) {
         setInvForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
         setFsForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
@@ -572,6 +572,10 @@ export function BillingWorkspace({
       <Dialog open={Boolean(receiptTarget)} onClose={() => setReceiptTarget(null)} title="Official Payment Receipt">
         {receiptTarget && (
           <div className="space-y-4">
+            <div className="hidden border-b border-border pb-3 text-center print:block">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">School Diary · Bangladesh Edition</p>
+              <h2 className="mt-0.5 text-lg font-bold text-foreground">Official Fee Payment Receipt</h2>
+            </div>
             <div className="rounded-xl border border-border bg-secondary/30 p-4 space-y-2.5 text-sm">
               <div className="flex items-center justify-between border-b border-border pb-2.5">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Receipt No</span>
@@ -599,6 +603,10 @@ export function BillingWorkspace({
                 <span className="text-muted-foreground">Verification</span>
                 <Badge variant="success">{receiptTarget.approvalStatus}</Badge>
               </div>
+            </div>
+            <div className="hidden grid-cols-2 gap-8 pt-8 text-center text-xs text-muted-foreground print:grid">
+              <div className="border-t border-border pt-2">Guardian Signature</div>
+              <div className="border-t border-border pt-2">Authorized Accountant</div>
             </div>
             <div className="flex justify-end gap-2 print:hidden">
               <Button type="button" variant="outline" onClick={() => setReceiptTarget(null)}>Close</Button>

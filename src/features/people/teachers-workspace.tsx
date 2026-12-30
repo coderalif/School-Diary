@@ -20,7 +20,7 @@ interface StaffRow {
   _id: string; employeeId: string; name: string; phone: string;
   department: string; designation: string; employmentStatus: string;
 }
-interface RefOption { _id: string; name: string; classId?: string; isActive?: boolean; }
+interface RefOption { _id: string; name: string; classId?: string; isActive?: boolean; isCurrent?: boolean; }
 
 export function TeachersWorkspace() {
   const { toast } = useToast();
@@ -64,7 +64,7 @@ export function TeachersWorkspace() {
       const d = await fetchAll();
       setTeachers(d.teachers); setStaff(d.staff); setSessions(d.sessions);
       setClasses(d.classes); setSections(d.sections); setSubjects(d.subjects);
-      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      const defaultSessionId = d.sessions.find((s) => s.isCurrent || s.isActive)?._id ?? d.sessions[0]?._id ?? "";
       if (defaultSessionId) {
         setAssignForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
       }
@@ -78,7 +78,7 @@ export function TeachersWorkspace() {
       if (!active) return;
       setTeachers(d.teachers); setStaff(d.staff); setSessions(d.sessions);
       setClasses(d.classes); setSections(d.sections); setSubjects(d.subjects);
-      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      const defaultSessionId = d.sessions.find((s) => s.isCurrent || s.isActive)?._id ?? d.sessions[0]?._id ?? "";
       if (defaultSessionId) {
         setAssignForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
       }
