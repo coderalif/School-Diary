@@ -21,7 +21,7 @@ interface ReportCardData {
   marks: { _id: string; subjectId: string; obtainedMarks: number; maxMarks: number; grade: string; gradePoint: number; isAbsent: boolean; }[];
   gpa: number; passedAll: boolean;
 }
-interface RefOption { _id: string; name: string; studentId?: string; classId?: string; isActive?: boolean; currentEnrollment?: { classId?: string; rollNo?: number } | null; }
+interface RefOption { _id: string; name: string; studentId?: string; classId?: string; isActive?: boolean; isCurrent?: boolean; currentEnrollment?: { classId?: string; rollNo?: number } | null; }
 
 const DEFAULT_BD_SCALE = [
   { minPercentage: 80, maxPercentage: 100, grade: "A+", gradePoint: 5.0 },
@@ -76,7 +76,7 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
     fetchAll().then((d) => {
       if (!active) return;
       setExams(d.exams); setSessions(d.sessions); setClasses(d.classes); setSubjects(d.subjects); setStudents(d.students);
-      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      const defaultSessionId = d.sessions.find((s) => s.isCurrent || s.isActive)?._id ?? d.sessions[0]?._id ?? "";
       if (defaultSessionId) {
         setExamForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
         setMarksForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
@@ -257,7 +257,7 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
       {reportCard && (
         <Card className="print:border-none print:shadow-none">
           <div className="hidden border-b border-border px-6 pb-4 pt-6 text-center print:block">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Official Academic Transcript</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">School Diary · Official Academic Transcript</p>
             <h2 className="mt-1 text-xl font-bold text-foreground">{reportCard.exam.name}</h2>
           </div>
           <CardHeader className="flex flex-row items-center justify-between">
@@ -292,6 +292,11 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
                   ))}
                 </tbody>
               </table>
+            </div>
+            <div className="hidden grid-cols-3 gap-8 pt-10 text-center text-xs text-muted-foreground print:grid">
+              <div className="border-t border-border pt-2">Guardian Signature</div>
+              <div className="border-t border-border pt-2">Class Teacher</div>
+              <div className="border-t border-border pt-2">Head of Institution</div>
             </div>
           </CardContent>
         </Card>

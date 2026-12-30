@@ -20,7 +20,7 @@ interface RoutineSlotItem {
   startTime: string; endTime: string; classId?: string; sectionId?: string;
   subjectId: string; teacherId: string; roomNo: string;
 }
-interface RefOption { _id: string; name: string; classId?: string; isActive?: boolean; }
+interface RefOption { _id: string; name: string; classId?: string; isActive?: boolean; isCurrent?: boolean; }
 
 export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
   const { toast } = useToast();
@@ -62,7 +62,7 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
       const d = await fetchAll();
       setSlots(d.slots); setSessions(d.sessions); setClasses(d.classes);
       setSections(d.sections); setSubjects(d.subjects); setTeachers(d.teachers);
-      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      const defaultSessionId = d.sessions.find((s) => s.isCurrent || s.isActive)?._id ?? d.sessions[0]?._id ?? "";
       if (defaultSessionId) {
         setForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
       }
@@ -76,7 +76,7 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
       if (!active) return;
       setSlots(d.slots); setSessions(d.sessions); setClasses(d.classes);
       setSections(d.sections); setSubjects(d.subjects); setTeachers(d.teachers);
-      const defaultSessionId = d.sessions.find((s) => s.isActive)?._id ?? d.sessions[0]?._id ?? "";
+      const defaultSessionId = d.sessions.find((s) => s.isCurrent || s.isActive)?._id ?? d.sessions[0]?._id ?? "";
       if (defaultSessionId) {
         setForm((prev) => ({ ...prev, sessionId: prev.sessionId || defaultSessionId }));
       }
