@@ -187,7 +187,17 @@ export function ExamsWorkspace({ mode }: { mode: "admin" | "teacher" | "viewer" 
       </div>
 
       {isLoading ? <TableSkeleton /> : error ? <ErrorState message={error} onRetry={reload} /> : exams.length === 0 ? (
-        <EmptyState title="No examinations found" description={mode === "viewer" ? "Published exam results will appear here once released by the school." : "Create an examination term to begin marks entry."} icon={<GraduationCap className="h-6 w-6" />} />
+        <EmptyState
+          title="No examinations found"
+          description={
+            mode === "admin"
+              ? "Create an examination term to begin marks entry."
+              : mode === "teacher"
+                ? "No examination terms have been created by your School Admin yet."
+                : "Published exam results will appear here once released by the school."
+          }
+          icon={<GraduationCap className="h-6 w-6" />}
+        />
       ) : (
         <div className="space-y-4 print:hidden">
           {mode !== "viewer" && students.length > 0 && (
