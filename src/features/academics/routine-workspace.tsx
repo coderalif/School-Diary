@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Clock, Plus, Printer, Trash2 } from "lucide-react";
+import { Bell, Clock, Plus, Printer, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog } from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -33,6 +33,8 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
   const [isLoading, setIsLoading] = React.useState(true);
   const [error,     setError]     = React.useState<string | null>(null);
   const [open,      setOpen]      = React.useState(false);
+  const [publishConfirmOpen, setPublishConfirmOpen] = React.useState(false);
+  const [isPublishingNotice, setIsPublishingNotice] = React.useState(false);
   const [isSaving,  setIsSaving]  = React.useState(false);
   const [filterClassId, setFilterClassId] = React.useState("");
   const [filterSectionId, setFilterSectionId] = React.useState("");
@@ -116,6 +118,36 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
     } catch { toast({ type: "error", title: "Failed to remove slot" }); }
   };
 
+  const handlePublishRoutineNotice = async () => {
+    setIsPublishingNotice(true);
+    try {
+      const classLabel = filterClassId ? classMap.get(filterClassId) : "All Classes";
+      const res = await fetch("/api/v1/notices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `Updated Class Routine (${classLabel})`,
+          content: `The Sunday–Thursday weekly timetable (${filteredSlots.length} scheduled periods) has been published. Please check your Routine tab for timings, subjects, and room numbers.`,
+          audience: "ALL",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error?.message ?? "Could not publish routine notice.");
+      }
+      toast({ type: "success", title: "Routine announcement published to school" });
+      setPublishConfirmOpen(false);
+    } catch (err) {
+      toast({
+        type: "error",
+        title: "Publish failed",
+        description: err instanceof Error ? err.message : "Error",
+      });
+    } finally {
+      setIsPublishingNotice(false);
+    }
+  };
+
   const DAY_LABELS: Record<string, string> = { SUN: "Sunday", MON: "Monday", TUE: "Tuesday", WED: "Wednesday", THU: "Thursday" };
 
   return (
@@ -127,11 +159,22 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
           actions={
             <>
               <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print Routine</Button>
-              {canEdit && <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Add Period</Button>}
+              {canEdit && filteredSlots.length > 0 && (
+                <Button variant="outline" size="sm" onClick={() => setPublishConfirmOpen(true)}>
+                  <Bell className="h-4 w-4" /> Publish Notice
+                </Button>
+              )}
+              {canEdit && <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Publish Routine</Button>}
             </>
           }
         />
       </div>
+
+      {!canEdit && (
+        <div className="rounded-xl border border-border bg-secondary/40 px-4 py-2.5 text-xs text-muted-foreground print:hidden">
+          Weekly class timings &amp; rooms are configured and published by your <strong className="text-foreground">School Admin</strong> (under <span className="font-mono text-foreground">Admin → Routine</span>).
+        </div>
+      )}
 
       {classes.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 print:hidden">
@@ -166,7 +209,7 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
           title="No routine slots configured"
           description={
             canEdit
-              ? "Click 'Add Period' above to schedule weekly classes with automatic conflict checks."
+              ? "Click 'Publish Routine' above to schedule weekly classes with automatic conflict checks."
               : "Managed by your School Admin. Weekly timetable slots will appear here once published."
           }
           icon={<Clock className="h-6 w-6" />}
@@ -220,7 +263,7 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
         </div>
       )}
 
-      <Dialog open={open} onClose={() => setOpen(false)} title="Add Routine Period">
+      <Dialog open={open} onClose={() => setOpen(false)} title="Publish Routine Period">
         <form onSubmit={handleAddSlot} className="grid gap-3 sm:grid-cols-2">
           <Select value={form.sessionId} onChange={(e) => setForm({ ...form, sessionId: e.target.value })} required>
             <option value="">Select Session</option>
@@ -255,6 +298,16 @@ export function RoutineWorkspace({ canEdit = false }: { canEdit?: boolean }) {
           </div>
         </form>
       </Dialog>
+
+      <ConfirmDialog
+        open={publishConfirmOpen}
+        onClose={() => setPublishConfirmOpen(false)}
+        onConfirm={handlePublishRoutineNotice}
+        title="Publish Routine Announcement"
+        description={`Notify all Teachers, Students, and Parents in School Notices about the ${filteredSlots.length} scheduled period(s)?`}
+        confirmLabel="Publish Notice"
+        isLoading={isPublishingNotice}
+      />
     </div>
   );
 }
