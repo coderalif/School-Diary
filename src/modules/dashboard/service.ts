@@ -1,6 +1,11 @@
 import { connectDB } from "@/lib/db/mongoose";
 import { formatBDTFromPaisa } from "@/lib/utils";
-import { HolidayModel, SchoolProfileModel } from "@/modules/academics/models";
+import {
+  AcademicClassModel,
+  AcademicSectionModel,
+  HolidayModel,
+  SchoolProfileModel,
+} from "@/modules/academics/models";
 import { MembershipModel } from "@/modules/identity/models";
 import { requireSession } from "@/modules/identity/policy";
 import { DailyAttendanceModel } from "@/modules/attendance/models";
@@ -54,6 +59,12 @@ export interface LinkedStudentSummary {
   id: string;
   studentId: string;
   name: string;
+  nameBn?: string;
+  status: string;
+  className?: string;
+  sectionName?: string;
+  rollNo?: number;
+  todayAttendance?: string | null;
 }
 
 export interface UpcomingScheduleItem {
@@ -352,16 +363,27 @@ export const dashboardService = {
     }
 
     const nowDate = new Date();
-    const [studentProfiles, enrollments, attRows, invoices, publishedExams, nextExamDoc, nextHolidayDoc] = await Promise.all([
+    const [
+      studentProfiles,
+      enrollments,
+      attRows,
+      todayAttRows,
+      classes,
+      sections,
+      invoices,
+      publishedExams,
+      nextExamDoc,
+      nextHolidayDoc,
+    ] = await Promise.all([
       studentIds.length > 0
         ? StudentProfileModel.find({ schoolId, _id: { $in: studentIds } })
-            .select("_id studentId name")
-            .lean<{ _id: unknown; studentId: string; name: string }[]>()
+            .select("_id studentId name nameBn status")
+            .lean<{ _id: unknown; studentId: string; name: string; nameBn?: string; status?: string }[]>()
         : Promise.resolve([]),
       studentIds.length > 0
         ? EnrollmentModel.find({ schoolId, studentId: { $in: studentIds }, status: "ACTIVE" })
-            .select("classId sectionId")
-            .lean()
+            .select("studentId classId sectionId rollNo")
+            .lean<{ studentId: unknown; classId: unknown; sectionId: unknown; rollNo?: number }[]>()
         : Promise.resolve([]),
       studentIds.length > 0
         ? DailyAttendanceModel.find({ schoolId, studentId: { $in: studentIds } })
@@ -370,6 +392,13 @@ export const dashboardService = {
             .select("dateKey status")
             .lean<{ dateKey: string; status: string }[]>()
         : Promise.resolve([]),
+      studentIds.length > 0
+        ? DailyAttendanceModel.find({ schoolId, studentId: { $in: studentIds }, dateKey: today })
+            .select("studentId status")
+            .lean<{ studentId: unknown; status: string }[]>()
+        : Promise.resolve([]),
+      AcademicClassModel.find({ schoolId }).select("_id name").lean<{ _id: unknown; name: string }[]>(),
+      AcademicSectionModel.find({ schoolId }).select("_id name").lean<{ _id: unknown; name: string }[]>(),
       studentIds.length > 0
         ? BillingInvoiceModel.find({
             schoolId,
@@ -404,6 +433,15 @@ export const dashboardService = {
     const attPct = attTotal > 0 ? `${Math.round((attPresent / attTotal) * 100)}%` : "—";
     const billingBreakdown = buildBillingBreakdown(invoices, 0);
 
+    const classNameMap = new Map(classes.map((c) => [String(c._id), c.name]));
+    const sectionNameMap = new Map(sections.map((s) => [String(s._id), s.name]));
+    const enrollmentByStudent = new Map(
+      enrollments.map((e) => [String(e.studentId), e])
+    );
+    const todayAttByStudent = new Map(
+      todayAttRows.map((a) => [String(a.studentId), a.status])
+    );
+
     const calcDaysLeft = (start: Date) =>
       Math.max(0, Math.ceil((new Date(start).getTime() - nowDate.getTime()) / (24 * 60 * 60 * 1000)));
 
@@ -418,11 +456,21 @@ export const dashboardService = {
       analytics: {
         attendanceTrend: buildAttendanceTrend(attRows),
         billingBreakdown: session.role === "PARENT" ? billingBreakdown : undefined,
-        linkedStudents: studentProfiles.map((s) => ({
-          id: String(s._id),
-          studentId: s.studentId,
-          name: s.name,
-        })),
+        linkedStudents: studentProfiles.map((s) => {
+          const id = String(s._id);
+          const enr = enrollmentByStudent.get(id);
+          return {
+            id,
+            studentId: s.studentId,
+            name: s.name,
+            nameBn: s.nameBn,
+            status: s.status ?? "ACTIVE",
+            className: enr ? classNameMap.get(String(enr.classId)) : undefined,
+            sectionName: enr ? sectionNameMap.get(String(enr.sectionId)) : undefined,
+            rollNo: enr?.rollNo,
+            todayAttendance: todayAttByStudent.get(id) ?? null,
+          };
+        }),
         nextExam: nextExamDoc
           ? {
               title: nextExamDoc.name,

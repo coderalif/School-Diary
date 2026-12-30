@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BarChart3, CalendarDays, GraduationCap, TrendingUp, Wallet } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarDays, CheckCircle2, GraduationCap, TrendingUp, UserCheck, Wallet } from "lucide-react";
 import { formatBDTFromPaisa, formatDateBD } from "@/lib/utils";
 import { ROLE_NAV_ITEMS } from "@/lib/navigation";
 import { ROLE_METADATA, type UserRole } from "@/types/roles";
@@ -84,6 +84,12 @@ interface LinkedStudentSummary {
   id: string;
   studentId: string;
   name: string;
+  nameBn?: string;
+  status?: string;
+  className?: string;
+  sectionName?: string;
+  rollNo?: number;
+  todayAttendance?: string | null;
 }
 
 interface UpcomingScheduleItem {
@@ -190,6 +196,74 @@ export function RoleKpiDashboard({ role }: { role: UserRole }) {
         <ErrorState message={error} onRetry={reload} />
       ) : (
         <div className="space-y-6">
+          {/* Linked Child / Student Active Status (Parent & Student) */}
+          {(role === "parent" || role === "student") && (
+            (analytics.linkedStudents?.length ?? 0) > 0 ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {analytics.linkedStudents!.map((st) => {
+                  const isActive = st.status === "ACTIVE";
+                  const todayVariant =
+                    st.todayAttendance === "PRESENT"
+                      ? "success"
+                      : st.todayAttendance === "LATE"
+                        ? "warning"
+                        : st.todayAttendance === "ABSENT"
+                          ? "destructive"
+                          : "outline";
+                  return (
+                    <Card key={st.id} className="border-border bg-card">
+                      <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                            <UserCheck className="h-5 w-5" aria-hidden="true" />
+                          </div>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm font-bold text-foreground">{st.name}</p>
+                              {st.nameBn && (
+                                <span className="text-xs text-muted-foreground">({st.nameBn})</span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                              ID: <span className="font-mono font-medium text-foreground">{st.studentId}</span>
+                              {st.className && (
+                                <>
+                                  {" · "}
+                                  {st.className}
+                                  {st.sectionName ? ` (${st.sectionName})` : ""}
+                                </>
+                              )}
+                              {st.rollNo !== undefined && ` · Roll ${st.rollNo}`}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={isActive ? "success" : "secondary"} className="gap-1">
+                            {isActive && <CheckCircle2 className="h-3 w-3" aria-hidden="true" />}
+                            {st.status ?? "ACTIVE"}
+                          </Badge>
+                          <Badge variant={todayVariant}>
+                            {st.todayAttendance
+                              ? `Today: ${st.todayAttendance}`
+                              : "Today: Not Marked"}
+                          </Badge>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : role === "parent" ? (
+              <Card className="border-amber-500/30 bg-amber-500/[0.05]">
+                <CardContent className="p-4 text-sm text-muted-foreground">
+                  <strong className="text-foreground">No linked child found yet.</strong>{" "}
+                  Ask your School Admin to link your child&apos;s Student ID under{" "}
+                  <span className="font-medium text-foreground">Admin → Students → Guardians</span>.
+                </CardContent>
+              </Card>
+            ) : null
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {kpis.map((kpi) => (
               <Card
